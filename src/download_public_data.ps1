@@ -1,4 +1,4 @@
-param([string]$CensusApiKey = $env:CENSUS_API_KEY)
+param([string]$CensusApiKey = $env:CENSUS_API_KEY, [string]$NlrApiKey = $env:NLR_API_KEY)
 $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $PSScriptRoot
 $raw = Join-Path $root 'data/raw'
@@ -37,4 +37,34 @@ if ([string]::IsNullOrWhiteSpace($CensusApiKey)) {
     }
 }
 
+# Current public, available EV charging stations in Massachusetts from the official NLR/AFDC API.
+# The documented DEMO_KEY is used for a first download; it has lower rate limits than a registered key.
+if ([string]::IsNullOrWhiteSpace($NlrApiKey)) { $NlrApiKey = 'DEMO_KEY' }
+$stationsUrl = 'https://developer.nlr.gov/api/alt-fuel-stations/v1.geojson?api_key=' + [uri]::EscapeDataString($NlrApiKey) + '&state=MA&fuel_type=ELEC&access=public&status=E&limit=all'
+$stationsPath = Join-Path $raw 'afdc_public_ev_stations_ma.geojson'
+if (-not (Test-Path -LiteralPath $stationsPath)) {
+    Invoke-WebRequest -Uri $stationsUrl -OutFile $stationsPath
+}
+function Export-ArcGisLayer([string]$LayerUrl, [string]$OutputPath) {
+    if (Test-Path -LiteralPath $OutputPath) { return }
+    $features = [System.Collections.Generic.List[object]]::new()
+    $offset = 0
+    $pageSize = 2000
+    do {
+        $url = $LayerUrl + '/query?where=1%3D1&outFields=*&returnGeometry=true&outSR=4326&f=geojson&resultOffset=' + $offset + '&resultRecordCount=' + $pageSize
+        $page = Invoke-RestMethod -Uri $url
+        if ($page.type -ne 'FeatureCollection') { throw "ArcGIS query did not return GeoJSON for $LayerUrl" }
+        foreach ($feature in $page.features) { $features.Add($feature) }
+        $received = $page.features.Count
+        $offset += $received
+    } while ($received -eq $pageSize)
+    $collection = [ordered]@{ type = 'FeatureCollection'; features = $features }
+    $collection | ConvertTo-Json -Depth 100 -Compress | Set-Content -LiteralPath $OutputPath -Encoding utf8
+}
+
+# City of Boston 2026 property audit and current parking-meter locations.
+Export-ArcGisLayer 'https://services.arcgis.com/sFnw0xNflSi8J0uh/ArcGIS/rest/services/City_Property_Audit_January_2026/FeatureServer/0' (Join-Path $raw 'boston_city_property_audit_2026.geojson')
+Export-ArcGisLayer 'https://gisportal.boston.gov/arcgis/rest/services/Infrastructure/OpenData/MapServer/9' (Join-Path $raw 'boston_parking_meters.geojson')
 Get-ChildItem -LiteralPath $raw | Select-Object Name,Length,LastWriteTime
+
+
