@@ -1,0 +1,43 @@
+# Boston EV Charger Placement
+
+Group project for estimating where additional public EV charging capacity could best serve Boston residents.
+
+## Project question
+Where should Boston add public charging ports, given projected neighborhood EV ownership, limited home-charging access, candidate sites, and an installation budget?
+
+## Working analysis plan
+1. Build a block-group panel of Massachusetts Vehicle Census observations and ACS neighborhood characteristics.
+2. Forecast EV ownership with regularized/count regression and compare it with a recent-trend baseline using rolling time splits.
+3. Convert projected ownership into public charging demand under explicit, sensitivity-tested assumptions about home charging and daily mileage.
+4. Compare current station capacity with demand, then optimize municipal parking-lot candidates first; treat curbside sites as an extension after feasibility checks.
+5. Report demand served and unmet by site, with an environmental-justice service comparison and sensitivity analysis.
+
+The source proposal does not directly measure household charging access or charging-session demand. Those quantities must remain modeled assumptions, not observed facts. A listed property or meter location is only a candidate, not evidence of installation feasibility.
+
+## Data sources
+
+| Source | Use | Acquisition/status |
+|---|---|---|
+| [MassDOT Massachusetts Vehicle Census, block-group snapshot](https://geo-massdot.opendata.arcgis.com/datasets/4bf69d191aaf4be68d024819366256a4) | EV counts and estimated daily mileage by fuel class | Raw snapshot downloaded locally; excluded from Git |
+| [U.S. Census ACS 5-year API](https://api.census.gov/data/2024/acs/acs5.html) | Income, tenure, housing structure, and vehicle availability | 2024 Suffolk County block-group extract pending Census API key; excluded from Git |
+| [DOE AFDC station data downloads](https://afdc.energy.gov/data_download/new) | Existing stations, access, operational status, charging ports | Manual download needed; AFDC requires contact fields and acceptance of its terms |
+| [MassGIS 2020 Environmental Justice populations](https://www.mass.gov/info-details/massgis-data-2020-environmental-justice-populations) | EJ block-group comparison | Download link to be added after acquisition |
+| Boston City Owned Property and Parking Meters datasets | Candidate municipal lots and possible curbside locations | Validate current source records and feasibility before using |
+
+ACS five-year estimates overlap across release years, so adjacent vintages are not independent annual measurements. The MVP uses a single ACS vintage for a reproducible cross-sectional feature table; temporal treatment will be documented before model evaluation.
+
+## Repository layout
+
+- `data/raw/` downloaded source files, intentionally not tracked
+- `data/processed/` reproducible outputs, intentionally not tracked
+- `src/` acquisition and analysis code
+- `docs/` data dictionary, decisions, and assumptions
+
+## Reproducing downloads
+
+Run `src/download_public_data.ps1` from PowerShell. The script downloads the MassDOT snapshot and the selected ACS block-group extract. Add AFDC and candidate-site source files to `data/raw/` after their download and record retrieval dates in the data manifest.
+
+## Team workflow
+
+Use issues for questions and tasks, and pull requests for analysis changes. Do not commit raw data, API keys, or personal information.
+

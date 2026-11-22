@@ -1,0 +1,10 @@
+# Raw source data and generated outputs may be large and have separate terms.
+data/raw/**
+data/processed/**
+*.parquet
+*.gpkg
+*.shp
+*.shx
+*.dbf
+*.prj
+*.cpg
