@@ -35,11 +35,12 @@ ACS five-year estimates overlap across release years, so adjacent vintages are n
 
 ## Reproducing downloads
 
-Run `src/download_public_data.ps1` from PowerShell. The script can download or refresh the public source snapshots. ACS retrieval needs a Census API key; set it in your local PowerShell session. The checked-in files are dated snapshots, so keep their retrieval dates and avoid replacing them without recording the change.
+Run `src/download_public_data.ps1` from PowerShell. It downloads any source files missing from `data/raw/`. ACS retrieval needs a Census API key; set it in your local PowerShell session. The checked-in files are dated snapshots, so record retrieval dates and review changes before replacing them.
 
 ## Team workflow
 
 Use issues for questions and tasks, and pull requests for analysis changes. The listed public source snapshots are committed so every teammate starts from the same data. Do not commit API keys or personal information.
+
 
 
 
