@@ -1,6 +1,6 @@
 # Data files
 
-Raw downloads are kept out of Git. Run `src/download_public_data.ps1` to retrieve the public datasets. ACS retrieval requires a Census API key because Census API queries now require one; request one at https://api.census.gov/data/key_signup.html, then set `$env:CENSUS_API_KEY` in PowerShell before running the script. Never commit the key. The AFDC/NLR script uses the documented `DEMO_KEY` by default for this single download; a registered key can be provided as `$env:NLR_API_KEY` for normal use.
+The listed raw snapshots are committed so all teammates can use the same source versions. Generated processed outputs stay out of Git. Run `src/download_public_data.ps1` to retrieve the public datasets. ACS retrieval requires a Census API key because Census API queries now require one; request one at https://api.census.gov/data/key_signup.html, then set `$env:CENSUS_API_KEY` in PowerShell before running the script. Never commit the key. The AFDC/NLR script uses the documented `DEMO_KEY` by default for this single download; a registered key can be provided as `$env:NLR_API_KEY` for normal use.
 
 ## Downloaded locally on 2026-11-22
 
@@ -13,3 +13,4 @@ Raw downloads are kept out of Git. Run `src/download_public_data.ps1` to retriev
 ## Pending
 
 - `raw/acs_2024_suffolk_block_groups.json` — 2024 ACS 5-year extract; waiting for a Census API key. The 2020-2024 estimate period overlaps MVC quarters and is not an annual observation. Suffolk County includes areas outside Boston; use an explicit city boundary to filter its block groups.
+

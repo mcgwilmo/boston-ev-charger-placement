@@ -18,28 +18,29 @@ The source proposal does not directly measure household charging access or charg
 
 | Source | Use | Acquisition/status |
 |---|---|---|
-| [MassDOT Massachusetts Vehicle Census, block-group snapshot](https://geo-massdot.opendata.arcgis.com/datasets/4bf69d191aaf4be68d024819366256a4) | EV counts and estimated daily mileage by fuel class | Raw snapshot downloaded locally; excluded from Git |
-| [U.S. Census ACS 5-year API](https://api.census.gov/data/2024/acs/acs5.html) | Income, tenure, housing structure, and vehicle availability | 2024 Suffolk County block-group extract pending Census API key; excluded from Git |
-| [DOE AFDC / NLR stations API](https://developer.nlr.gov/docs/transportation/alt-fuel-stations-v1/all/) | Existing stations, access, operational status, charging ports | Current public and available Massachusetts EV stations downloaded locally; excluded from Git |
-| [MassGIS 2020 Environmental Justice populations](https://www.mass.gov/info-details/massgis-data-2020-environmental-justice-populations) | EJ block-group comparison | Boston features downloaded locally; excluded from Git |
-| [Boston City Property Audit (Jan 2026)](https://services.arcgis.com/sFnw0xNflSi8J0uh/ArcGIS/rest/services/City_Property_Audit_January_2026/FeatureServer/0) and [Parking Meters](https://gisportal.boston.gov/arcgis/rest/services/Infrastructure/OpenData/MapServer/9) | Candidate municipal properties and possible curbside locations | Both downloaded locally; excluded from Git. Audit includes owned or rented property; parking meters are a location proxy, not proof of EV installation eligibility. |
+| [MassDOT Massachusetts Vehicle Census, block-group snapshot](https://geo-massdot.opendata.arcgis.com/datasets/4bf69d191aaf4be68d024819366256a4) | EV counts and estimated daily mileage by fuel class | Raw snapshot committed in `data/raw/` |
+| [U.S. Census ACS 5-year API](https://api.census.gov/data/2024/acs/acs5.html) | Income, tenure, housing structure, and vehicle availability | 2024 Suffolk County block-group extract pending Census API key |
+| [DOE AFDC / NLR stations API](https://developer.nlr.gov/docs/transportation/alt-fuel-stations-v1/all/) | Existing stations, access, operational status, charging ports | Current public and available Massachusetts EV stations committed in `data/raw/` |
+| [MassGIS 2020 Environmental Justice populations](https://www.mass.gov/info-details/massgis-data-2020-environmental-justice-populations) | EJ block-group comparison | Boston features committed in `data/raw/` |
+| [Boston City Property Audit (Jan 2026)](https://services.arcgis.com/sFnw0xNflSi8J0uh/ArcGIS/rest/services/City_Property_Audit_January_2026/FeatureServer/0) and [Parking Meters](https://gisportal.boston.gov/arcgis/rest/services/Infrastructure/OpenData/MapServer/9) | Candidate municipal properties and possible curbside locations | Both committed in `data/raw/`. Audit includes owned or rented property; parking meters are a location proxy, not proof of EV installation eligibility. |
 
 ACS five-year estimates overlap across release years, so adjacent vintages are not independent annual measurements. The planned 2024 ACS vintage represents 2020-2024 and needs a Census API key to retrieve the selected Suffolk County block-group extract. Suffolk County includes municipalities outside Boston, so the analysis must later spatially filter to the chosen Boston boundary.
 
 ## Repository layout
 
-- `data/raw/` downloaded source files, intentionally not tracked
+- `data/raw/` source snapshots shared with the team
 - `data/processed/` reproducible outputs, intentionally not tracked
 - `src/` acquisition and analysis code
 - `docs/` data dictionary, decisions, and assumptions
 
 ## Reproducing downloads
 
-Run `src/download_public_data.ps1` from PowerShell. The script downloads the MassDOT snapshot and the selected ACS block-group extract. Add AFDC and candidate-site source files to `data/raw/` after their download and record retrieval dates in the data manifest.
+Run `src/download_public_data.ps1` from PowerShell. The script can download or refresh the public source snapshots. ACS retrieval needs a Census API key; set it in your local PowerShell session. The checked-in files are dated snapshots, so keep their retrieval dates and avoid replacing them without recording the change.
 
 ## Team workflow
 
-Use issues for questions and tasks, and pull requests for analysis changes. Do not commit raw data, API keys, or personal information.
+Use issues for questions and tasks, and pull requests for analysis changes. The listed public source snapshots are committed so every teammate starts from the same data. Do not commit API keys or personal information.
+
 
 
 

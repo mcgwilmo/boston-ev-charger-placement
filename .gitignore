@@ -1,5 +1,4 @@
-# Raw source data and generated outputs may be large and have separate terms.
-data/raw/**
+# Generated analysis outputs stay local unless the team explicitly chooses a compact derived artifact.
 data/processed/**
 *.parquet
 *.gpkg
