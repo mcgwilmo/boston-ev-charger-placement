@@ -54,6 +54,21 @@ Run `src/download_public_data.ps1` from PowerShell. It downloads only source fil
   - The Buildings Inventory drops the `owner_list` column (owner names) and is rewritten with every field quoted.
   - ACS is checked to be a JSON response before saving, so an invalid key fails instead of saving an error page. The key is not stored in the saved file.
 
+## Processing setup
+
+Processing code is Python 3.12 in `src/processing/`. Create the environment once from the repository root:
+
+```powershell
+uv venv --python 3.12 .venv                 # or: py -3.12 -m venv .venv
+uv pip install --python .venv\Scripts\python.exe -r requirements.txt
+```
+
+If the repository sits in a Dropbox folder, mark `.venv` as ignored before installing so Dropbox does not sync it: `Set-Content -Path .venv -Stream com.dropbox.ignored -Value 1`. `.venv/` is gitignored.
+
+- `src/processing/config.py` holds paths, CRS constants, and analysis parameters (Boston overlap rule, EV fuel classes, PHEV share of plug-ins). Change parameters there, not inside step scripts.
+- Step scripts are numbered (`01_*.py`, `02_*.py`, ...) and write to `data/processed/` (not tracked). `.venv\Scripts\python src\processing\run_all.py` reruns all steps in order.
+- Distances and areas are computed in EPSG:26986 (Massachusetts State Plane, meters); saved geometries use EPSG:4326. Block-group, block, and parcel IDs are kept as strings.
+
 ## Team workflow
 
 Use issues for questions and tasks, and pull requests for analysis changes. The listed public source snapshots are committed so every teammate starts from the same data. Do not commit API keys or personal information.

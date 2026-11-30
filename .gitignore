@@ -10,3 +10,7 @@ data/processed/**
 
 # Local secrets (API keys)
 .env
+
+# Local Python virtual environment
+.venv/
+__pycache__/
