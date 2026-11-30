@@ -7,3 +7,6 @@ data/processed/**
 *.dbf
 *.prj
 *.cpg
+
+# Local secrets (API keys)
+.env

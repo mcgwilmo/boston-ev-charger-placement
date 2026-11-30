@@ -35,7 +35,21 @@ ACS five-year estimates overlap across release years, so adjacent vintages are n
 
 ## Reproducing downloads
 
-Run `src/download_public_data.ps1` from PowerShell. It downloads any source files missing from `data/raw/`. ACS retrieval needs a Census API key; set it in your local PowerShell session. The checked-in files are dated snapshots, so record retrieval dates and review changes before replacing them.
+Run `src/download_public_data.ps1` from PowerShell. It downloads only source files missing from `data/raw/`; to refresh a file, delete it and rerun. ACS retrieval needs a Census API key (see `data/README.md` for setup through an untracked `.env` file). The checked-in files are dated snapshots, so record retrieval dates and review changes before replacing them.
+
+```powershell
+.\src\download_public_data.ps1                         # keys from .env or $env:
+.\src\download_public_data.ps1 -CensusApiKey <key>     # or pass keys directly (-NlrApiKey for AFDC)
+```
+
+- Works in Windows PowerShell 5.1 and PowerShell 7; no other software is required.
+- A full run from an empty `data/raw/` saves about 200 MB. The parcel export (about 50 paged ArcGIS requests) takes several minutes.
+- Without a Census key, the ACS step is skipped with a warning and the rest of the downloads still run.
+- Some files are processed before saving, so they differ from the raw source:
+  - ArcGIS layers (EJ, property audit, parking meters, parcels) are paged through the REST API and saved as GeoJSON in WGS84 (EPSG:4326). Parcels keep only `map_par_id`, with coordinates rounded to six decimals.
+  - The Census block-group relationship file is filtered from the national file to Massachusetts.
+  - The Buildings Inventory drops the `owner_list` column (owner names) and is rewritten with every field quoted.
+  - ACS is checked to be a JSON response before saving, so an invalid key fails instead of saving an error page. The key is not stored in the saved file.
 
 ## Team workflow
 

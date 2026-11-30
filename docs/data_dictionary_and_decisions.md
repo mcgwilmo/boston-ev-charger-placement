@@ -7,10 +7,11 @@ The proposal's refined approach uses Census block groups. Confirm that every sou
 Confirm the MassDOT zero-emission category and its vehicle definition before treating it as battery-electric vehicles. Keep hybrid counts separate until their charging requirements are known.
 
 ## ACS fields in the starter extract
-- `B19013_001E`: median household income estimate.
+- `B01003_001E`: total population. Divide by TIGER `ALAND` for population density.
+- `B19013_001E`: median household income estimate. Negative values are Census annotation codes (not computable or suppressed) and must be treated as missing.
 - `B25003_001E`, `B25003_003E`: total occupied housing units and renter-occupied housing units. Derive renter share with documented missing/suppression handling.
 - `B25024_*E`: housing units by structure type. Retain estimates and margins of error as needed; do not assume building type identifies an EV owner's home charging access.
-- `B08201_001E`, `B08201_002E`: households by vehicle availability, total and no vehicle available.
+- `B25044_001E`, `B25044_003E`, `B25044_010E`: occupied housing units by vehicles available: total, owner-occupied with no vehicle, and renter-occupied with no vehicle. Replaces `B08201`, which is published only down to tract level and returns nulls for block groups.
 
 The ACS five-year estimates pool responses over five years. The selected 2024 vintage represents 2020-2024 and is not a separate annual observation for each year.
 

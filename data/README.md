@@ -1,6 +1,17 @@
 # Data files
 
-The listed raw snapshots are committed so all teammates can use the same source versions. Generated processed outputs stay out of Git. Run `src/download_public_data.ps1` to retrieve the public datasets. ACS retrieval requires a Census API key because Census API queries now require one; request one at https://api.census.gov/data/key_signup.html, then set `$env:CENSUS_API_KEY` in PowerShell before running the script. Never commit the key. The AFDC/NLR script uses the documented `DEMO_KEY` by default for this single download; a registered key can be provided as `$env:NLR_API_KEY` for normal use.
+The listed raw snapshots are committed so all teammates can use the same source versions. Generated processed outputs stay out of Git. Run `src/download_public_data.ps1` to retrieve the public datasets; it skips any file already present in `raw/`, so delete a file to re-download it.
+
+## API keys
+
+ACS retrieval requires a Census API key; request one at https://api.census.gov/data/key_signup.html. The script reads keys from a `.env` file at the repository root, which is ignored by Git:
+
+```
+CENSUS_API_KEY=your_key_here
+NLR_API_KEY=
+```
+
+A `-CensusApiKey` / `-NlrApiKey` parameter or a `$env:CENSUS_API_KEY` / `$env:NLR_API_KEY` session variable takes precedence over `.env`. Never commit a key. The AFDC/NLR download uses the documented `DEMO_KEY` when `NLR_API_KEY` is empty; a registered key from https://developer.nlr.gov/signup/ is only needed for repeated queries.
 
 ## Downloaded locally on 2026-11-22
 
