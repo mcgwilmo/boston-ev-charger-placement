@@ -13,15 +13,21 @@ NLR_API_KEY=
 
 A `-CensusApiKey` / `-NlrApiKey` parameter or a `$env:CENSUS_API_KEY` / `$env:NLR_API_KEY` session variable takes precedence over `.env`. Never commit a key. The AFDC/NLR download uses the documented `DEMO_KEY` when `NLR_API_KEY` is empty; a registered key from https://developer.nlr.gov/signup/ is only needed for repeated queries.
 
-## Downloaded locally on 2026-11-22
+## Downloaded on 2026-11-22
 
-- `raw/massdot_mvc_snapshot_block_group.csv` — MassDOT MVC block-group snapshot (42.5 MB). The source has quarterly records from 2020-01-01 through 2026-10-01 and fuel classes `Hybrid`, `Not Advanced`, and `Zero-Emission`. Confirm the exact Zero-Emission definition before treating it as battery-electric vehicles.
+- `raw/massdot_mvc_snapshot_block_group.csv` — MassDOT MVC block-group snapshot (42.5 MB). The source has quarterly records from 2020-01-01 through 2026-10-01 and fuel classes `Hybrid`, `Not Advanced`, and `Zero-Emission`. Confirm the exact Zero-Emission definition before treating it as battery-electric vehicles. `BLOCKGROUP` uses 2020 Census block groups (all 672 Suffolk IDs match the 2024 ACS). Do not filter to Boston with `MUNICIPALITY`: rows labeled Boston carry block groups across the whole state. Filter spatially instead.
 - `raw/afdc_public_ev_stations_ma.geojson` — 4,653 currently available, public EV charging stations in Massachusetts from the official NLR/DOE AFDC API (14.6 MB). The query filters `fuel_type=ELEC`, `access=public`, `status=E`; retain `restricted_access` because public stations can still be restricted to patrons of a host business. This is a current snapshot, not historical station coverage.
-- `raw/massgis_2020_ej_boston.geojson` — 428 Boston features from the MassGIS 2020 EJ layer (1.3 MB).
+- `raw/massgis_2020_ej_boston.geojson` — 428 Boston features from the MassGIS 2020 EJ layer (1.3 MB). Despite the layer name, `GEOID10` holds 2010 block-group IDs (all 428 are 2010 block groups); map them to 2020 block groups with the relationship file below.
 - `raw/boston_city_property_audit_2026.geojson` — 2,910 features from the January 2026 City Property Audit (3.5 MB). The source includes city-owned or rented properties; determine which entries are municipal lots that can be candidates.
 - `raw/boston_parking_meters.geojson` — 6,955 current parking-meter features (7.2 MB). These are a possible curbside screening layer, not an inventory of locations cleared for charger installation.
 
-## Pending
+## Downloaded on 2026-11-30
 
-- `raw/acs_2024_suffolk_block_groups.json` — 2024 ACS 5-year extract; waiting for a Census API key. The 2020-2024 estimate period overlaps MVC quarters and is not an annual observation. Suffolk County includes areas outside Boston; use an explicit city boundary to filter its block groups.
-
+- `raw/acs_2024_suffolk_block_groups.json` — 2024 ACS 5-year extract for 681 Suffolk County block groups (0.1 MB). The 2020-2024 estimate period overlaps MVC quarters and is not an annual observation. Suffolk County includes areas outside Boston; use the Boston place boundary to filter its block groups. Median income (`B19013_001E`) is a negative annotation code (e.g. `-666666666`) for 129 block groups; treat these as missing. Fields are listed in `docs/data_dictionary_and_decisions.md`.
+- `raw/tiger_2024_ma_block_groups.zip` — Census TIGER/Line 2024 Massachusetts block-group shapefile (8.8 MB). 2020-vintage geography matching ACS 2024, LODES8, and the MVC. `ALAND` is land area in square meters, for density features.
+- `raw/tiger_2010_ma_block_groups.zip` — Census TIGER/Line 2010 Massachusetts block-group shapefile (7.8 MB), for 2010-vintage sources such as the EJ layer.
+- `raw/tiger_2024_ma_places.zip` — Census TIGER/Line 2024 Massachusetts places (1.2 MB). Boston is `GEOID` `2507000`.
+- `raw/census_bg2020_bg2010_relationship_ma.txt` — Census 2020-to-2010 block-group relationship file (0.9 MB), pipe-delimited, filtered from the national file to rows whose 2020 block group is in Massachusetts. `AREALAND_PART` supports area-weighted allocation between vintages.
+- `raw/lodes8_ma_wac_S000_JT00_{2020..2024}.csv.gz` — LEHD LODES8 Workplace Area Characteristics, all jobs (about 1.2 MB each). One row per 2020 census block with jobs; the first 12 digits of `w_geocode` are the block-group GEOID and `C000` is total jobs. 2024 is the latest release.
+- `raw/boston_buildings_inventory_2020.csv` and `raw/boston_buildings_inventory_fields.csv` — Analyze Boston Buildings Inventory (February 2020 snapshot, 98,930 rows, 65 MB) and its field definitions. The download script drops the `owner_list` column so owner names are not stored; `own_occ` (owner-occupied Y/N) is kept. Rows have no coordinates: join `pid_long` to the parcels' `map_par_id` (68,815 of the 98,911 rows with a parcel ID match) and fall back to `census_tract_number` (2010 tract) otherwise. A single snapshot, so building features do not vary by year.
+- `raw/boston_parcels_2025.geojson` — Boston 2025 parcel polygons (98,510 features, 43 MB) with `map_par_id` only, coordinates rounded to six decimal places. Used to locate buildings, not as a candidate-site layer.

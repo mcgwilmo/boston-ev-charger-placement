@@ -19,12 +19,15 @@ The source proposal does not directly measure household charging access or charg
 | Source | Use | Acquisition/status |
 |---|---|---|
 | [MassDOT Massachusetts Vehicle Census, block-group snapshot](https://geo-massdot.opendata.arcgis.com/datasets/4bf69d191aaf4be68d024819366256a4) | EV counts and estimated daily mileage by fuel class | Raw snapshot committed in `data/raw/` |
-| [U.S. Census ACS 5-year API](https://api.census.gov/data/2024/acs/acs5.html) | Income, tenure, housing structure, and vehicle availability | 2024 Suffolk County block-group extract pending Census API key |
+| [U.S. Census ACS 5-year API](https://api.census.gov/data/2024/acs/acs5.html) | Population, income, tenure, housing structure, and vehicle availability | 2024 Suffolk County block-group extract committed in `data/raw/` |
 | [DOE AFDC / NLR stations API](https://developer.nlr.gov/docs/transportation/alt-fuel-stations-v1/all/) | Existing stations, access, operational status, charging ports | Current public and available Massachusetts EV stations committed in `data/raw/` |
 | [MassGIS 2020 Environmental Justice populations](https://www.mass.gov/info-details/massgis-data-2020-environmental-justice-populations) | EJ block-group comparison | Boston features committed in `data/raw/` |
 | [Boston City Property Audit (Jan 2026)](https://services.arcgis.com/sFnw0xNflSi8J0uh/ArcGIS/rest/services/City_Property_Audit_January_2026/FeatureServer/0) and [Parking Meters](https://gisportal.boston.gov/arcgis/rest/services/Infrastructure/OpenData/MapServer/9) | Candidate municipal properties and possible curbside locations | Both committed in `data/raw/`. Audit includes owned or rented property; parking meters are a location proxy, not proof of EV installation eligibility. |
+| [LEHD LODES8 Workplace Area Characteristics](https://lehd.ces.census.gov/data/lodes/LODES8/ma/wac/) | Jobs by workplace census block (job density) | Massachusetts files for 2020-2024 committed in `data/raw/` |
+| [Boston Buildings Inventory](https://data.boston.gov/dataset/boston-buildings-inventory) and [Parcels 2025](https://data.boston.gov/dataset/parcels-2025) | Residential and commercial building counts; parcel polygons to locate buildings | Feb 2020 inventory (owner names removed) and 2025 parcel polygons committed in `data/raw/` |
+| [Census TIGER/Line](https://www.census.gov/geographies/mapping-files/time-series/geo/tiger-line-file.html) and [2020-2010 block-group relationship file](https://www.census.gov/geographies/reference-files/time-series/geo/relationship-files.html) | Block-group boundaries and land area, Boston city boundary, 2010-to-2020 block-group matching | 2024 and 2010 Massachusetts block groups, 2024 places, and the Massachusetts rows of the relationship file committed in `data/raw/` |
 
-ACS five-year estimates overlap across release years, so adjacent vintages are not independent annual measurements. The planned 2024 ACS vintage represents 2020-2024 and needs a Census API key to retrieve the selected Suffolk County block-group extract. Suffolk County includes municipalities outside Boston, so the analysis must later spatially filter to the chosen Boston boundary.
+ACS five-year estimates overlap across release years, so adjacent vintages are not independent annual measurements. The 2024 ACS vintage represents 2020-2024. Suffolk County includes municipalities outside Boston, so the analysis must later spatially filter to the chosen Boston boundary.
 
 ## Repository layout
 
