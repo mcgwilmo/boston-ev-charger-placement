@@ -22,7 +22,8 @@ What this step does:
 
 Inputs  (data/processed/): bg_boston.gpkg, mvc_bg_quarter.parquet, stations_bg_quarter.parquet,
         lodes_bg_year.parquet, acs_bg.parquet, buildings_bg.parquet, ej_bg.parquet, stations_bg.parquet, reach_bg.parquet
-Outputs: data/final/panel_bg_quarter.csv (committed to Git, so teammates need not rerun the pipeline);
+Outputs: data/final/panel_bg_quarter.csv (committed to Git, so teammates need not rerun the pipeline) and the
+         column table in data/final/README.md (from panel_columns.py);
          data/processed/: bg_static.gpkg, qa/10_panel.md, qa/10_panel_maps.png
 """
 import geopandas as gpd
@@ -34,6 +35,7 @@ import numpy as np
 import pandas as pd
 
 import config
+import panel_columns
 
 config.ensure_dirs()
 qa = ["# Step 10 QA: final tables\n"]
@@ -161,6 +163,28 @@ back = pd.read_csv(csv_path, dtype={"GEOID": str})
 assert back.shape == panel.shape and back["GEOID"].equals(panel["GEOID"])
 num = panel.select_dtypes("number").columns
 assert np.allclose(back[num].to_numpy(float), panel[num].to_numpy(float), rtol=1e-9, equal_nan=True)
+
+# Column table in data/final/README.md, written from panel_columns.py so the documentation matches the file.
+defs = {c[0]: c for c in panel_columns.COLUMNS}
+missing_defs = [c for c in panel.columns if c not in defs]
+stale_defs = [c for c in defs if c not in panel.columns]
+assert not missing_defs and not stale_defs, (
+    f"update src/processing/panel_columns.py: no definition for {missing_defs}; no such column {stale_defs}")
+assert len(defs) == len(panel_columns.COLUMNS), "a column is defined twice in panel_columns.py"
+in_model = panel[panel["include_in_model"]]
+rows = ["| column | meaning | units | from step | changes | role | blank in model rows |",
+        "|---|---|---|---|---|---|---|"]
+for name, meaning, units, step, changes, role in panel_columns.COLUMNS:
+    col = in_model[name]
+    text = not (pd.api.types.is_numeric_dtype(col) or pd.api.types.is_bool_dtype(col))
+    blank = int(col.isna().sum() + (col.eq("").sum() if text else 0))  # empty text is a blank cell in the CSV
+    rows.append(f"| `{name}` | {meaning} | {units} | {step} | {changes} | {role} | {blank:,} |")
+readme = config.FINAL / "README.md"
+text = readme.read_text(encoding="utf-8")
+start, end = "<!-- columns:start -->", "<!-- columns:end -->"
+assert start in text and end in text, "data/final/README.md lost its column-table markers"
+text = text[:text.index(start) + len(start)] + "\n" + "\n".join(rows) + "\n" + text[text.index(end):]
+readme.write_text(text, encoding="utf-8", newline="\n")
 
 # --- Per-block-group file for maps and the optimization ----------------------------------------------------
 now_cols = ["ports_open_to_all", "ports_dc_open_to_all", "power_kw_open_to_all", "n_sites",
