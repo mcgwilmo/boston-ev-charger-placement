@@ -20,7 +20,7 @@ check. Raw counts are kept as `*_obs`.
 Inputs  (data/raw/): massdot_mvc_snapshot_block_group.csv, massdot_mvc_snapshot_zip_code.csv;
         (data/processed/): bg_boston.gpkg, bg_to_zcta.parquet
 Outputs (data/processed/): mvc_bg_quarter_long.parquet, mvc_bg_quarter.parquet,
-                           mvc_boston_quarter_totals.parquet, qa/02_mvc.md, qa/02_mvc_totals.png
+                           mvc_boston_quarter_totals.parquet, mvc_zip_quarter.parquet, qa/02_mvc.md, qa/02_mvc_totals.png
 """
 import geopandas as gpd
 import matplotlib
@@ -141,6 +141,17 @@ long["count_adj"] = long["count_obs"] * long["zip_factor"]
 long["daily_miles_adj"] = long["daily_miles_obs"] * long["zip_factor"]
 long = long.drop(columns="s_pooled")
 long.to_parquet(config.PROCESSED / "mvc_bg_quarter_long.parquet", index=False)
+
+# ZIP x quarter totals, for decision D11: 2025-26 is used at the ZIP level (out-of-sample check and calibration
+# of block-group forecasts), because ZIP codes stayed about 99% complete when block groups did not.
+la = long[["GEOID", "date", "fuel", "count_adj"]].merge(bz, on="GEOID")
+alloc = (la["count_adj"] * la["w_bg_in_zip"]).groupby([la["date"], la["fuel"], la["ZCTA5"]]).sum()
+zq = r[["Z", "L", "s", "own_ok"]].join(alloc.rename("bg_adj_in_zip")).reset_index().rename(columns={
+    "ZCTA5": "zip", "Z": "zip_count", "L": "bg_located_in_zip", "s": "zip_factor", "own_ok": "zip_has_own_baseline"})
+zq["fleet_zip"] = zq["zip"].isin(config.MVC_FLEET_ZIPS)
+zq["quarter"] = zq["date"].dt.to_period("Q").astype(str)
+zq["geocode_stable"] = zq["date"] <= pd.Timestamp(config.MVC_GEOCODE_STABLE_THROUGH)
+zq.to_parquet(config.PROCESSED / "mvc_zip_quarter.parquet", index=False)
 
 adj_tot = long.groupby(["date", "fuel"])[["count_obs", "count_adj", "count_adj_city"]].sum()
 tot = tot.merge(adj_tot.reset_index().rename(columns={"date": "DATE"}), on=["DATE", "fuel"])

@@ -11,6 +11,8 @@ REPO_ROOT = Path(__file__).resolve().parents[2]
 RAW = REPO_ROOT / "data" / "raw"
 PROCESSED = REPO_ROOT / "data" / "processed"
 QA = PROCESSED / "qa"
+# The final modeling table is committed to Git (as CSV) so teammates can use it without rerunning the pipeline.
+FINAL = REPO_ROOT / "data" / "final"
 
 # --- Coordinate reference systems ---------------------------------------------
 CRS_STORAGE = "EPSG:4326"   # WGS84 lon/lat, used for saved files
@@ -202,8 +204,31 @@ WALK_BASE_M = 400
 
 TIME_GRAIN = "quarter"
 
+# --- Final table (step 10) ------------------------------------------------------------------------------
+# Forecast horizons, in quarters ahead, for which step 10 builds future EV counts (targets). Features are
+# measured at quarter t; the target is the EV count at t + h. Which horizon the model uses is still open.
+TARGET_HORIZONS_Q = [1, 4]
+
+# Rolling validation: for each test year, train on rows whose target quarter is before that year and
+# test on rows whose target quarter falls in it. Only block-group targets through 2024-Q4 are usable (D11).
+VALIDATION_TEST_YEARS = [2023, 2024]
+
+# Block groups left out of block-group modeling (they stay in the table, flagged):
+# - fewer than this many residents (2020 Census), because EV counts there are not households' cars;
+MODEL_MIN_POPULATION = 50
+# - no households (everyone lives in dorms or other group housing), because every housing feature (renter
+#   share, housing type, income, households without a car) is undefined there;
+MODEL_EXCLUDE_NO_HOUSEHOLDS = True
+# - fleet block groups (`fleet_flag`, step 2): cars registered at one business address, not residents' cars.
+MODEL_EXCLUDE_FLEET = True
+# - block groups with far more vehicles than households in any quarter through 2024: rental or business
+#   fleets that `fleet_flag` misses because they hold few EVs (Logan Airport: up to 77 vehicles per household).
+#   Typical Boston block groups have about 1 vehicle per household; the 99th percentile is 3.5.
+MODEL_MAX_VEHICLES_PER_HOUSEHOLD = 10
+
 
 def ensure_dirs() -> None:
     """Create output folders if they do not exist."""
     PROCESSED.mkdir(parents=True, exist_ok=True)
     QA.mkdir(parents=True, exist_ok=True)
+    FINAL.mkdir(parents=True, exist_ok=True)

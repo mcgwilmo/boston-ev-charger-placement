@@ -1,4 +1,4 @@
-# Generated analysis outputs stay local unless the team explicitly chooses a compact derived artifact.
+# Generated analysis outputs stay local, except the final modeling table in data/final/ (committed by choice).
 data/processed/**
 *.parquet
 *.gpkg

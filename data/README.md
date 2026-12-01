@@ -1,6 +1,6 @@
 # Data files
 
-The listed raw snapshots are committed so all teammates can use the same source versions. Generated processed outputs stay out of Git. Run `src/download_public_data.ps1` to retrieve the public datasets; it skips any file already present in `raw/`. Use `-Refresh <file names>` (or `-Refresh all`) to download fresh copies.
+The listed raw snapshots are committed so all teammates can use the same source versions. Generated processed outputs stay out of Git, except the final modeling table, `final/panel_bg_quarter.csv` (see the main README). Run `src/download_public_data.ps1` to retrieve the public datasets; it skips any file already present in `raw/`. Use `-Refresh <file names>` (or `-Refresh all`) to download fresh copies.
 
 `raw/download_manifest.csv` records each raw file's download date, size and source (URL and query; API keys are never stored). Files downloaded before the manifest existed (2026-11-30) carry the date from the project log and a note saying so.
 
