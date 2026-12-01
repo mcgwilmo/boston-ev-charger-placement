@@ -71,6 +71,7 @@ If the repository sits in a Dropbox folder, mark `.venv` as ignored before insta
   - `01_geography.py`: Boston block groups, the 2010→2020 crosswalk, and the block group → ZIP (ZCTA) crosswalk
   - `02_mvc.py`: zero-filled block group × quarter vehicle panel. **Important:** block-group EV counts after 2024-Q4 are estimates, because MassDOT stopped assigning block groups to new registrations. Train block-group models on 2020–2024 only, and use 2025–26 at the ZIP or city level. See "Decision: how to use the vehicle census" in `docs/data_dictionary_and_decisions.md`.
   - `03_acs.py`: one row per Boston block group with population density, renter share, housing types, share of households with no car, and median income, each with its margin of error. These survey values cover 2020–2024 as a whole, so they stay the same in every quarter. Missing income is filled from the census tract or neighboring block groups (`income_source` says which).
+  - `04_lodes.py`: jobs located in each Boston block group for each year 2020–2024, in total and for retail, food and lodging, office, health care and education, plus jobs per km² of land. Some large employers appear to move between block groups when they change the address they report, so the file flags those jumps and also gives each block group's 2020–24 average, which is the recommended input.
 - Distances and areas are computed in EPSG:26986 (Massachusetts State Plane, meters); saved geometries use EPSG:4326. Block-group, block, and parcel IDs are kept as strings.
 
 ## Team workflow

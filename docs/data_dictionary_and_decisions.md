@@ -59,7 +59,13 @@ Every estimate (`_E`) has a margin of error (`_M`, in `acs_2024_suffolk_block_gr
 - **Fixed over time.** The values are joined to every quarter unchanged.
 
 ## Other feature fields
-- LODES8 WAC `C000`: total jobs by workplace census block; sum by the first 12 digits of `w_geocode` for block-group job counts.
+- LODES8 WAC `C000`: total jobs by workplace census block; sum by the first 12 digits of `w_geocode` for block-group job counts. Industry columns used: `CNS07` retail, `CNS18` accommodation and food, `CNS10` finance and insurance plus `CNS12` professional services (together "office"), `CNS16` health care, `CNS15` education. LODES covers jobs in unemployment-insurance records plus federal jobs; self-employed people are not counted.
+
+### How step 4 cleans the jobs data (decision D13, 2026-11-30)
+- **No rows means no jobs.** LODES lists only blocks with jobs, so missing block groups get 0 (9 block groups, 30 block group-years; `no_jobs_reported`).
+- **Reporting shifts.** LODES places all of an employer's jobs at the address it reports, so a large employer that changes that address appears to move. In 2022, for example, 7,845 health-care jobs leave one block group and 7,841 appear in another. Changes of at least 3,000 jobs and 25% of the previous year are flagged (`jobs_reporting_shift`; `JOBS_SHIFT_MIN`, `JOBS_SHIFT_MIN_SHARE` in `config.py`).
+- **Use the 2020–24 average** (`*_avg_2020_2024`) as the model input. It smooths the shifts, and job locations barely change otherwise. Yearly counts are kept for sensitivity checks.
+- **2025–26.** LODES ends in 2024, so quarters in 2025–26 use 2024 values when the final table is built.
 - Buildings Inventory `use_class`, `building_typology`, `lu`, `units_res`, `units_com`, `units_mixed`, `gross_area`: inputs for residential and commercial building concentration. `own_occ` flags owner-occupied properties.
 - TIGER `ALAND`: land area in square meters, the denominator for density features.
 
@@ -86,6 +92,11 @@ Every estimate (`_E`) has a margin of error (`_M`, in `acs_2024_suffolk_block_gr
   - `median_income` (dollars) with `income_source` (`block_group`, `tract`, `neighbors`, `none_no_households`), `income_imputed`, `income_topcoded`, and `income_cv` (standard error ÷ estimate; above 0.30 is a common "use with caution" cutoff)
   - `*_moe`: the 90% margin of error for each value above (income margin only where the block group's own value is used)
   - `zero_population`, `group_quarters_only`, `acs_period` (`2020-2024`)
+- `lodes_bg_year.parquet` (step 4): one row per Boston block group per year, 2020–2024 (581 × 5). Columns:
+  - `jobs_total`, `jobs_retail`, `jobs_food_lodging`, `jobs_office`, `jobs_health`, `jobs_education`
+  - `land_km2`, `job_density_km2` (jobs per km² of land; missing for water-only block groups)
+  - `no_jobs_reported` (LODES had no rows; counts set to 0), `jobs_change` (change from the year before), `jobs_reporting_shift`
+  - `*_avg_2020_2024` for each job column and `job_density_avg_km2`: the five-year averages, the recommended inputs
 - `qa/`: per-step QA summaries and charts.
 
 ## Decisions to resolve in analysis

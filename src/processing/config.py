@@ -76,6 +76,28 @@ MVC_FLEET_ZIPS = ["02128"]
 FLEET_EV_COUNT_MIN = 100
 FLEET_EV_JUMP_MIN = 50
 
+# --- Jobs (LEHD LODES8 workplace data) --------------------------------------------
+LODES_YEARS = list(range(2020, 2025))  # 2024 is the latest release
+
+# Job counts by industry kept as separate columns (LODES column -> our name). These mark places
+# people drive to and park, which matters for where public chargers get used.
+LODES_SECTORS = {
+    "CNS07": "jobs_retail",
+    "CNS18": "jobs_food_lodging",      # accommodation and food services
+    "CNS10": "jobs_office",            # finance and insurance (summed with CNS12 below)
+    "CNS12": "jobs_office",            # professional, scientific and technical services
+    "CNS16": "jobs_health",            # health care and social assistance
+    "CNS15": "jobs_education",         # educational services
+}
+
+# A block group's job count can jump by thousands in one year when a large employer changes the
+# address it reports (for example 7,845 health-care jobs leave one block group in 2022 and 7,841
+# appear in another). A change is flagged as a likely reporting shift when it is at least JOBS_SHIFT_MIN
+# jobs AND at least JOBS_SHIFT_MIN_SHARE of the block group's jobs the year before (so ordinary growth in
+# a block group with 60,000 jobs is not flagged).
+JOBS_SHIFT_MIN = 3000
+JOBS_SHIFT_MIN_SHARE = 0.25
+
 # Decision #4: keep the panel quarterly (MVC quarter start dates, e.g. 2026-10-01).
 TIME_GRAIN = "quarter"
 
