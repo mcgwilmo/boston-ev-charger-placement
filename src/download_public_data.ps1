@@ -79,13 +79,13 @@ $stationsPath = Join-Path $raw 'afdc_public_ev_stations_ma.geojson'
 if (-not (Test-Path -LiteralPath $stationsPath)) {
     Invoke-WebRequest -Uri $stationsUrl -OutFile $stationsPath
 }
-function Export-ArcGisLayer([string]$LayerUrl, [string]$OutputPath, [string]$OutFields = '*', [string]$ExtraQuery = '') {
+function Export-ArcGisLayer([string]$LayerUrl, [string]$OutputPath, [string]$OutFields = '*', [string]$ExtraQuery = '', [string]$Where = '1=1') {
     if (Test-Path -LiteralPath $OutputPath) { return }
     $features = [System.Collections.Generic.List[object]]::new()
     $offset = 0
     $pageSize = 2000
     do {
-        $url = $LayerUrl + '/query?where=1%3D1&outFields=' + [uri]::EscapeDataString($OutFields) + '&returnGeometry=true&outSR=4326&f=geojson' + $ExtraQuery + '&resultOffset=' + $offset + '&resultRecordCount=' + $pageSize
+        $url = $LayerUrl + '/query?where=' + [uri]::EscapeDataString($Where) + '&outFields=' + [uri]::EscapeDataString($OutFields) + '&returnGeometry=true&outSR=4326&f=geojson' + $ExtraQuery + '&resultOffset=' + $offset + '&resultRecordCount=' + $pageSize
         $page = Invoke-RestMethod -Uri $url
         if ($page.type -ne 'FeatureCollection') { throw "ArcGIS query did not return GeoJSON for $LayerUrl" }
         foreach ($feature in $page.features) { $features.Add($feature) }
@@ -104,6 +104,11 @@ Export-ArcGisLayer 'https://gisportal.boston.gov/arcgis/rest/services/Infrastruc
 # Used to link block groups to the ZIP codes in the Vehicle Census ZIP snapshot.
 $bostonBox = [uri]::EscapeDataString('-71.20,42.22,-70.90,42.40')
 Export-ArcGisLayer 'https://tigerweb.geo.census.gov/arcgis/rest/services/TIGERweb/PUMA_TAD_TAZ_UGA_ZCTA/MapServer/7' (Join-Path $raw 'census_2020_zcta_boston_area.geojson') 'ZCTA5,AREALAND' ('&geometry=' + $bostonBox + '&geometryType=esriGeometryEnvelope&inSR=4326&spatialRel=esriSpatialRelIntersects&geometryPrecision=6')
+
+# Official MassGIS 2020 Environmental Justice block groups (2020 census geography), Suffolk County.
+# The layer lists only block groups that meet at least one EJ criterion; a block group split by a town
+# boundary can appear once per town (SPLIT_FOR_MUNI = 'Y').
+Export-ArcGisLayer 'https://arcgisserver.digital.mass.gov/arcgisserver/rest/services/AGOL/EJ2020/FeatureServer/0' (Join-Path $raw 'massgis_ej2020_suffolk.geojson') 'GEOID,SPLIT_FOR_MUNI,MUNICIPALITY,TOTAL_POP,PCT_MINORITY,LIMENGHHPCT,BG_MHHI,BG_MHHI_PCT_MAHHI,BG_MHHI_IS_2019,MUNI_MHHI,EJ,EJ_CRITERIA,EJ_CRITERIA_COUNT,EJ_CRIT_DESC' '&geometryPrecision=6' "GEOID LIKE '25025%'"
 
 function Save-Download([string]$Url, [string]$OutputPath) {
     if (-not (Test-Path -LiteralPath $OutputPath)) {
