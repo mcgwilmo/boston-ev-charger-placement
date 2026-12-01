@@ -1,9 +1,26 @@
-# Python 3.11+ recommended. Install with:
+# Exact versions the processing outputs were produced with (Python 3.12). Pinned so every teammate gets the
+# same results: pandas 3 handles text columns differently from pandas 2, for example.
+# Install with:
 #   uv venv --python 3.12 .venv  &&  uv pip install -r requirements.txt
 # or: python -m venv .venv  &&  .venv\Scripts\pip install -r requirements.txt
-pandas>=2.2
-pyarrow>=16
-geopandas>=1.0
-pyogrio>=0.9
-shapely>=2.0
-matplotlib>=3.8
+#
+# Packages the scripts import directly:
+pandas==3.1.2
+numpy==2.5.5
+pyarrow==26.0.1
+geopandas==1.2.0
+pyogrio==0.13.0
+shapely==2.2.0
+pyproj==3.8.0
+matplotlib==3.11.2
+# Packages the ones above depend on, pinned too so a fresh install matches exactly:
+certifi==2026.11.20
+contourpy==1.4.0
+cycler==0.12.1
+fonttools==4.69.1
+kiwisolver==1.5.1
+packaging==26.4
+pillow==13.0.0
+pyparsing==3.3.3
+python-dateutil==4.0.0
+tzdata==2026.6

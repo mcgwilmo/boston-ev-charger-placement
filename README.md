@@ -39,11 +39,14 @@ ACS five-year estimates overlap across release years, so adjacent vintages are n
 
 ## Reproducing downloads
 
-Run `src/download_public_data.ps1` from PowerShell. It downloads only source files missing from `data/raw/`; to refresh a file, delete it and rerun. ACS retrieval needs a Census API key (see `data/README.md` for setup through an untracked `.env` file). The checked-in files are dated snapshots, so record retrieval dates and review changes before replacing them.
+Run `src/download_public_data.ps1` from PowerShell. It downloads only source files missing from `data/raw/`. To download a fresh copy of files that are already there, name them with `-Refresh` (or use `-Refresh all`); the new copy replaces the old one only after it downloads successfully. ACS retrieval needs a Census API key (see `data/README.md` for setup through an untracked `.env` file).
+
+Every download is recorded in `data/raw/download_manifest.csv`: file name, download date, size in bytes, and source (URL and query, never an API key). The checked-in files are dated snapshots, so after a refresh, review what changed (`git diff --stat data/raw`) and rerun the processing before committing.
 
 ```powershell
 .\src\download_public_data.ps1                         # keys from .env or $env:
 .\src\download_public_data.ps1 -CensusApiKey <key>     # or pass keys directly (-NlrApiKey for AFDC)
+.\src\download_public_data.ps1 -Refresh massdot_mvc_snapshot_block_group.csv,massdot_mvc_snapshot_zip_code.csv
 ```
 
 - Works in Windows PowerShell 5.1 and PowerShell 7; no other software is required.
@@ -63,6 +66,8 @@ Processing code is Python 3.12 in `src/processing/`. Create the environment once
 uv venv --python 3.12 .venv                 # or: py -3.12 -m venv .venv
 uv pip install --python .venv\Scripts\python.exe -r requirements.txt
 ```
+
+`requirements.txt` pins the exact package versions the outputs were produced with (pandas 3.1, geopandas 1.2 and so on), so every teammate gets the same results. If you upgrade a package, rerun `run_all.py`, check the QA files, and update the pins.
 
 If the repository sits in a Dropbox folder, mark `.venv` as ignored before installing so Dropbox does not sync it: `Set-Content -Path .venv -Stream com.dropbox.ignored -Value 1`. `.venv/` is gitignored.
 

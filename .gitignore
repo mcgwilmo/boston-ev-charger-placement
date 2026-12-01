@@ -14,3 +14,6 @@ data/processed/**
 # Local Python virtual environment
 .venv/
 __pycache__/
+
+# Partial downloads (download_public_data.ps1 writes here first, then moves the file into place)
+data/raw/*.download

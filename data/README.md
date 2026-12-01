@@ -1,6 +1,8 @@
 # Data files
 
-The listed raw snapshots are committed so all teammates can use the same source versions. Generated processed outputs stay out of Git. Run `src/download_public_data.ps1` to retrieve the public datasets; it skips any file already present in `raw/`, so delete a file to re-download it.
+The listed raw snapshots are committed so all teammates can use the same source versions. Generated processed outputs stay out of Git. Run `src/download_public_data.ps1` to retrieve the public datasets; it skips any file already present in `raw/`. Use `-Refresh <file names>` (or `-Refresh all`) to download fresh copies.
+
+`raw/download_manifest.csv` records each raw file's download date, size and source (URL and query; API keys are never stored). Files downloaded before the manifest existed (2026-11-30) carry the date from the project log and a note saying so.
 
 ## API keys
 
@@ -13,7 +15,7 @@ NLR_API_KEY=
 
 A `-CensusApiKey` / `-NlrApiKey` parameter or a `$env:CENSUS_API_KEY` / `$env:NLR_API_KEY` session variable takes precedence over `.env`. Never commit a key. The AFDC/NLR download uses the documented `DEMO_KEY` when `NLR_API_KEY` is empty; a registered key from https://developer.nlr.gov/signup/ is only needed for repeated queries.
 
-## Downloaded on 2026-11-22
+## Raw files (download dates are in `raw/download_manifest.csv`)
 
 - `raw/massdot_mvc_snapshot_block_group.csv` — MassDOT MVC block-group snapshot (42.5 MB). The source has quarterly records from 2020-01-01 through 2026-10-01 and fuel classes `Hybrid`, `Not Advanced`, and `Zero-Emission`. `Zero-Emission` includes battery EVs and plug-in hybrids; see `docs/data_dictionary_and_decisions.md`. `BLOCKGROUP` uses 2020 Census block groups (all 672 Suffolk IDs match the 2024 ACS). `MUNICIPALITY` is the garaging municipality. Filter to Boston spatially using block groups, and use `MUNICIPALITY` only for city totals. Many vehicles have a blank `BLOCKGROUP`, increasingly so after 2024; see the geocoding caveat in the data dictionary.
 - `raw/afdc_public_ev_stations_ma.geojson` — 4,653 currently available, public EV charging stations in Massachusetts from the official NLR/DOE AFDC API (14.6 MB). The query filters `fuel_type=ELEC`, `access=public`, `status=E`; retain `restricted_access` because public stations can still be restricted to patrons of a host business. This is a current snapshot, not historical station coverage.
