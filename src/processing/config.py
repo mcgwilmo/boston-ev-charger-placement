@@ -2,7 +2,7 @@
 
 Judgment calls live here as named parameters so they can be changed in one place
 and every downstream output regenerated with `python src/processing/run_all.py`.
-Record any change to a parameter in docs/data_dictionary_and_decisions.md.
+Record any change to a big decision in docs/decisions.md.
 """
 from pathlib import Path
 
@@ -187,7 +187,6 @@ CURB_SNAP_DISTANCE_M = 50
 # A candidate within this distance of an existing station is flagged as already having a charger on site.
 CANDIDATE_STATION_ON_SITE_M = 30
 
-# Decision #4: keep the panel quarterly (MVC quarter start dates, e.g. 2026-10-01).
 # --- Distances (step 9) ---------------------------------------------------------------------------------
 # Distances are straight lines, but people walk along streets. Measured on OpenStreetMap for 3,033 block
 # group-to-site pairs (data/raw/osm_walking_route_sample.csv, made by src/checks/walking_route_sample.py), the
@@ -202,6 +201,7 @@ WALK_DETOUR_FACTOR = 1.30
 WALK_DISTANCES_M = [200, 400, 800]
 WALK_BASE_M = 400
 
+# Decision #4: keep the panel quarterly (MVC quarter start dates, e.g. 2026-10-01).
 TIME_GRAIN = "quarter"
 
 # --- Final table (step 10) ------------------------------------------------------------------------------
@@ -210,7 +210,7 @@ TIME_GRAIN = "quarter"
 TARGET_HORIZONS_Q = [1, 4]
 
 # Rolling validation: for each test year, train on rows whose target quarter is before that year and
-# test on rows whose target quarter falls in it. Only block-group targets through 2024-Q4 are usable (D11).
+# test on rows whose target quarter falls in it. Only block-group targets through 2024-Q4 are usable.
 VALIDATION_TEST_YEARS = [2023, 2024]
 
 # Block groups left out of block-group modeling (they stay in the table, flagged):
@@ -225,6 +225,11 @@ MODEL_EXCLUDE_FLEET = True
 #   fleets that `fleet_flag` misses because they hold few EVs (Logan Airport: up to 77 vehicles per household).
 #   Typical Boston block groups have about 1 vehicle per household; the 99th percentile is 3.5.
 MODEL_MAX_VEHICLES_PER_HOUSEHOLD = 10
+
+# The distance tables shared in data/final/ keep only block group-to-site pairs within this estimated walk
+# (meters), twice the longest walking limit in WALK_DISTANCES_M, so the files stay small enough for Git (about
+# 1.4 MB instead of 27 MB). The complete tables stay in data/processed/.
+FINAL_MAX_WALK_M = 1600
 
 
 def ensure_dirs() -> None:

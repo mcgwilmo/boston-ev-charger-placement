@@ -142,7 +142,7 @@ long["daily_miles_adj"] = long["daily_miles_obs"] * long["zip_factor"]
 long = long.drop(columns="s_pooled")
 long.to_parquet(config.PROCESSED / "mvc_bg_quarter_long.parquet", index=False)
 
-# ZIP x quarter totals, for decision D11: 2025-26 is used at the ZIP level (out-of-sample check and calibration
+# ZIP x quarter totals: 2025-26 is used at the ZIP level (out-of-sample check and calibration
 # of block-group forecasts), because ZIP codes stayed about 99% complete when block groups did not.
 la = long[["GEOID", "date", "fuel", "count_adj"]].merge(bz, on="GEOID")
 alloc = (la["count_adj"] * la["w_bg_in_zip"]).groupby([la["date"], la["fuel"], la["ZCTA5"]]).sum()

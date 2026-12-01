@@ -13,7 +13,7 @@ What this step does:
    table: putting today's chargers into a 2021 row would hand the model information from the future. They are
    in the per-block-group file for the optimization.
 2. Adds past EV counts (1 and 4 quarters before) as features, and future EV counts (TARGET_HORIZONS_Q quarters
-   ahead) as targets, with the target quarter and whether that target can be used (decision D11: block-group
+   ahead) as targets, with the target quarter and whether that target can be used (block-group
    targets only through 2024-Q4).
 3. Flags which block groups the block-group model should use (`model_block_group`) and why the others are left
    out, and which rows can be used (`include_in_model` = model block group and a reliable quarter).
@@ -22,8 +22,11 @@ What this step does:
 
 Inputs  (data/processed/): bg_boston.gpkg, mvc_bg_quarter.parquet, stations_bg_quarter.parquet,
         lodes_bg_year.parquet, acs_bg.parquet, buildings_bg.parquet, ej_bg.parquet, stations_bg.parquet, reach_bg.parquet
-Outputs: data/final/panel_bg_quarter.csv (committed to Git, so teammates need not rerun the pipeline) and the
-         column table in data/final/README.md (from panel_columns.py);
+        mvc_zip_quarter.parquet, bg_to_zcta.parquet, candidates.gpkg, dist_bg_site.parquet, dist_bg_station.parquet
+Outputs: data/final/ (committed to Git, so teammates need not rerun the pipeline), one set of tables per step of
+         the proposal: panel_bg_quarter.csv, zip_quarter.csv, bg_to_zip.csv (forecast); block_groups.csv (unmet
+         demand); candidate_sites.csv, distances_bg_site.csv, distances_bg_station.csv (optimization; pairs
+         within FINAL_MAX_WALK_M); and the column table in docs/reference/columns.md (from panel_columns.py);
          data/processed/: bg_static.gpkg, qa/10_panel.md, qa/10_panel_maps.png
 """
 import geopandas as gpd
@@ -155,16 +158,43 @@ for h in config.TARGET_HORIZONS_Q:
     panel[f"target_ev_change_next{h}q"] = panel[f"target_ev_count_next{h}q"] - panel["ev_count_adj"]
     panel[f"target_usable_next{h}q"] = (panel["quarter_index"] + h) <= stable_last
 panel["include_in_model"] = panel["model_block_group"] & panel["geocode_stable"]
-# Saved as CSV in data/final/ so it can be committed and opened in Excel. CSV does not store column types:
-# read GEOID as text (pd.read_csv(..., dtype={"GEOID": str})) or its leading zeros are lost.
-csv_path = config.FINAL / "panel_bg_quarter.csv"
-panel.to_csv(csv_path, index=False, float_format="%.10g")
-back = pd.read_csv(csv_path, dtype={"GEOID": str})
-assert back.shape == panel.shape and back["GEOID"].equals(panel["GEOID"])
-num = panel.select_dtypes("number").columns
-assert np.allclose(back[num].to_numpy(float), panel[num].to_numpy(float), rtol=1e-9, equal_nan=True)
+# The shared tables are saved as CSV in data/final/ so they can be committed and opened in Excel. CSV does not
+# store column types: read the ID columns as text (pd.read_csv(..., dtype={"GEOID": str})) or leading zeros
+# are lost.
+TEXT_IDS = {"GEOID": str, "ZCTA5": str, "zip": str, "parcels": str}
 
-# Column table in data/final/README.md, written from panel_columns.py so the documentation matches the file.
+
+def write_final(df, name):
+    """Write a table to data/final/ and check that it reads back identical."""
+    path = config.FINAL / name
+    df.to_csv(path, index=False, float_format="%.10g")
+    back = pd.read_csv(path, dtype={c: t for c, t in TEXT_IDS.items() if c in df.columns})
+    assert back.shape == df.shape and list(back.columns) == list(df.columns), name
+    for c in TEXT_IDS:
+        if c in df.columns:
+            a, b = back[c].fillna(""), df[c].fillna("").astype(str)
+            assert a.equals(b), f"{name}: {c} changed when read back"
+    num = df.select_dtypes("number").columns
+    assert np.allclose(back[num].to_numpy(float), df[num].to_numpy(float), rtol=1e-9, equal_nan=True), name
+    return path
+
+
+csv_path = write_final(panel, "panel_bg_quarter.csv")
+
+
+def write_doc_table(doc, rows):
+    """Replace the generated column table between the markers in a doc, keeping the file's line endings (Git
+    on Windows checks files out with Windows line endings; rewriting them would show a change after every run)."""
+    raw = doc.read_bytes().decode("utf-8")
+    nl = "\r\n" if "\r\n" in raw else "\n"
+    text = raw.replace("\r\n", "\n")
+    start, end = "<!-- columns:start -->", "<!-- columns:end -->"
+    assert start in text and end in text, f"{doc} lost its column-table markers"
+    text = text[:text.index(start) + len(start)] + "\n" + "\n".join(rows) + "\n" + text[text.index(end):]
+    doc.write_bytes(text.replace("\n", nl).encode("utf-8"))
+
+
+# Column table in docs/reference/columns.md, written from panel_columns.py so the documentation matches the file.
 defs = {c[0]: c for c in panel_columns.COLUMNS}
 missing_defs = [c for c in panel.columns if c not in defs]
 stale_defs = [c for c in defs if c not in panel.columns]
@@ -179,12 +209,7 @@ for name, meaning, units, step, changes, role in panel_columns.COLUMNS:
     text = not (pd.api.types.is_numeric_dtype(col) or pd.api.types.is_bool_dtype(col))
     blank = int(col.isna().sum() + (col.eq("").sum() if text else 0))  # empty text is a blank cell in the CSV
     rows.append(f"| `{name}` | {meaning} | {units} | {step} | {changes} | {role} | {blank:,} |")
-readme = config.FINAL / "README.md"
-text = readme.read_text(encoding="utf-8")
-start, end = "<!-- columns:start -->", "<!-- columns:end -->"
-assert start in text and end in text, "data/final/README.md lost its column-table markers"
-text = text[:text.index(start) + len(start)] + "\n" + "\n".join(rows) + "\n" + text[text.index(end):]
-readme.write_text(text, encoding="utf-8", newline="\n")
+write_doc_table(config.REPO_ROOT / "docs" / "reference" / "columns.md", rows)
 
 # --- Per-block-group file for maps and the optimization ----------------------------------------------------
 now_cols = ["ports_open_to_all", "ports_dc_open_to_all", "power_kw_open_to_all", "n_sites",
@@ -204,10 +229,39 @@ check_ids(bg_static, "Per-block-group file (joined)")
 bg_static = gpd.GeoDataFrame(bg_static, geometry="geometry", crs=bos.crs)
 bg_static.to_file(P / "bg_static.gpkg", driver="GPKG")
 
+# --- One shared table per step of the proposal (data/final/, committed) -----------------------------------
+# Forecast (proposal steps 1-2): the quarterly table above, plus ZIP totals and the block group -> ZIP link for
+# bringing the forecast up to 2026 at the ZIP level.
+zipq = pd.read_parquet(P / "mvc_zip_quarter.parquet")
+zipq["date"] = zipq["date"].dt.strftime("%Y-%m-%d")
+write_final(zipq, "zip_quarter.csv")
+write_final(pd.read_parquet(P / "bg_to_zcta.parquet"), "bg_to_zip.csv")
+# Unmet demand (step 3): one row per block group, without the outline (the map version is bg_static.gpkg).
+block_groups = pd.DataFrame(bg_static.drop(columns="geometry"))
+write_final(block_groups, "block_groups.csv")
+# Optimization (step 4): candidate sites with their location, and block group-to-site walking distances
+# within FINAL_MAX_WALK_M (the complete tables stay in data/processed/).
+cand = gpd.read_file(P / "candidates.gpkg", layer="sites").to_crs(config.CRS_STORAGE)
+cand["lon"], cand["lat"] = cand.geometry.x.round(6), cand.geometry.y.round(6)
+write_final(pd.DataFrame(cand.drop(columns="geometry")), "candidate_sites.csv")
+near = {}
+for src, name in [("dist_bg_site.parquet", "distances_bg_site.csv"), ("dist_bg_station.parquet", "distances_bg_station.csv")]:
+    d = pd.read_parquet(P / src)
+    near[name] = d[d["walk_m_est"] <= config.FINAL_MAX_WALK_M].reset_index(drop=True)
+    write_final(near[name], name)
+
 # --- QA ------------------------------------------------------------------------------------------------
 qa.append(f"\n## Quarterly table (`data/final/panel_bg_quarter.csv`, {csv_path.stat().st_size / 1e6:.1f} MB; "
           f"reads back identical): {len(panel):,} rows ({N} block groups x {len(quarters)} quarters, "
           f"{quarters[0]} to {quarters[-1]}), {panel.shape[1]} columns")
+qa.append("\n## Shared tables in `data/final/` (all read back identical)\n")
+qa.append("| file | rows | columns | MB |\n|---|---|---|---|")
+for f in sorted(config.FINAL.glob("*.csv")):
+    t = pd.read_csv(f, nrows=0)
+    n = sum(1 for _ in open(f, encoding="utf-8")) - 1
+    qa.append(f"| {f.name} | {n:,} | {t.shape[1]} | {f.stat().st_size / 1e6:.2f} |")
+qa.append(f"- Distance tables keep pairs within a {config.FINAL_MAX_WALK_M:,} m estimated walk: "
+          + ", ".join(f"{k} {len(v):,} rows" for k, v in near.items()))
 qa.append(f"- Owner-occupied share set to 0 for {int(no_res.sum())} block groups with no residential property in the "
           f"2020 inventory: {', '.join(bld.loc[no_res, 'GEOID'])}")
 qa.append(f"- Jobs: {panel['jobs_carried_forward'].sum():,} rows in {panel.loc[panel['jobs_carried_forward'], 'year'].min()}-"

@@ -6,13 +6,14 @@ table to qa/99_checks.md and stops with an error if any check fails, so a broken
 full rerun.
 
 1. Consistency: every per-block-group file has the same 581 block groups once each (or once per quarter or
-   year); totals carried from one step to another match.
+   year); totals carried from one step to another match; the shared tables in data/final/ match the files they
+   are copied from.
 2. Outside benchmarks (figures and sources in BENCHMARKS below): Boston's 2020 Census population, the Census
    survey's population, statewide EV registrations from the federal Alternative Fuels Data Center, and the
    City of Boston's payroll jobs count.
 3. Documentation: every column of every output file is named in the repo's documentation.
 
-Inputs: everything in data/processed/, data/final/panel_bg_quarter.csv, data/raw/massdot_mvc_snapshot_block_group.csv
+Inputs: everything in data/processed/ and data/final/, data/raw/massdot_mvc_snapshot_block_group.csv
 Outputs: qa/99_checks.md
 """
 import re
@@ -44,9 +45,13 @@ per_bg = {"acs_bg.parquet": 1, "buildings_bg.parquet": 1, "ej_bg.parquet": 1, "s
 tables = {f: pd.read_parquet(P / f) for f in per_bg}
 tables["bg_static.gpkg"] = gpd.read_file(P / "bg_static.gpkg")
 per_bg["bg_static.gpkg"] = 1
-panel = pd.read_csv(config.FINAL / "panel_bg_quarter.csv", dtype={"GEOID": str})
+TEXT_IDS = {"GEOID": str, "ZCTA5": str, "zip": str, "parcels": str}
+final = {f.name: pd.read_csv(f, dtype=TEXT_IDS) for f in sorted(config.FINAL.glob("*.csv"))}
+panel = final["panel_bg_quarter.csv"]
 tables["data/final/panel_bg_quarter.csv"] = panel
 per_bg["data/final/panel_bg_quarter.csv"] = 28
+tables["data/final/block_groups.csv"] = final["block_groups.csv"]
+per_bg["data/final/block_groups.csv"] = 1
 for f, per in per_bg.items():
     t = tables[f]
     counts = t["GEOID"].value_counts()
@@ -93,6 +98,35 @@ pl = panel[panel["quarter"] == panel["quarter"].max()].set_index("GEOID")
 same = all(np.allclose(bs[c].astype(float), pl.loc[bs.index, c].astype(float), equal_nan=True)
            for c in ["renter_share", "median_income", "pop2020", "jobs_total_avg_2020_2024"])
 check("consistency", "bg_static.gpkg fixed features equal the final table's", "equal", "equal" if same else "differ", same)
+
+# The shared tables in data/final/ match the files they are copied from.
+def same_table(a, b):
+    a, b = a.reset_index(drop=True), pd.DataFrame(b).reset_index(drop=True)
+    if list(a.columns) != list(b.columns) or len(a) != len(b):
+        return False
+    num = b.select_dtypes("number").columns
+    rest = [c for c in b.columns if c not in num]
+    return (np.allclose(a[num].to_numpy(float), b[num].to_numpy(float), rtol=1e-9, equal_nan=True)
+            and all(a[c].astype(str).fillna("").replace("nan", "").equals(b[c].astype(str).fillna("").replace("nan", ""))
+                    for c in rest if c not in ("date",)))
+
+
+bsd = bs.reset_index().drop(columns="geometry")
+check("consistency", "block_groups.csv = bg_static.gpkg without outlines", "equal", "",
+      same_table(final["block_groups.csv"], bsd))
+fc = final["candidate_sites.csv"]
+check("consistency", "candidate_sites.csv: same sites as candidates.gpkg, located inside Boston's box",
+      f"{len(cand)} sites", f"{len(fc)} sites",
+      list(fc["site_id"]) == list(cand["site_id"]) and fc["lon"].between(-71.2, -70.9).all() and fc["lat"].between(42.2, 42.45).all())
+for name, full in [("distances_bg_site.csv", ds), ("distances_bg_station.csv", dt)]:
+    keep = full[full["walk_m_est"] <= config.FINAL_MAX_WALK_M]
+    check("consistency", f"{name}: exactly the pairs within a {config.FINAL_MAX_WALK_M:,} m walk", f"{len(keep):,}",
+          f"{len(final[name]):,}", same_table(final[name], keep))
+check("consistency", "zip_quarter.csv = mvc_zip_quarter.parquet", f"{len(zq):,} rows", f"{len(final['zip_quarter.csv']):,}",
+      same_table(final["zip_quarter.csv"], zq))
+bz = pd.read_parquet(P / "bg_to_zcta.parquet")
+check("consistency", "bg_to_zip.csv = bg_to_zcta.parquet", f"{len(bz):,} rows", f"{len(final['bg_to_zip.csv']):,}",
+      same_table(final["bg_to_zip.csv"], bz))
 check("consistency", "Final table: rows to model", "11,120 (556 block groups x 20 quarters)",
       f"{panel['include_in_model'].sum():,} ({panel.loc[panel['include_in_model'], 'GEOID'].nunique()} block groups)",
       panel["include_in_model"].sum() == panel.loc[panel["include_in_model"], "GEOID"].nunique() * 20)
@@ -130,7 +164,8 @@ check("benchmark", "Boston jobs 2024 (LODES) vs City of Boston payroll jobs", "w
 
 # --- 3. Every column documented ---------------------------------------------------------------------------
 docs = "\n".join((config.REPO_ROOT / f).read_text(encoding="utf-8") for f in
-                 ["docs/data_dictionary_and_decisions.md", "docs/processed_data_dictionary.md", "data/final/README.md"])
+                 ["docs/decisions.md", "docs/reference/processed_data_dictionary.md",
+                 "docs/reference/columns.md"])
 # A column counts as documented when it appears in backticks, e.g. `renter_share`. Names written as patterns
 # also count: `*` stands for any text (`*_moe`), {a,b} for a choice (`{ice,hybrid,zev}_count_obs`), and {w} for
 # any value (`ports_open_to_all_walk_{w}m`).
@@ -148,14 +183,14 @@ def is_documented(col):
     return col in tokens or any(p.match(col) for p in patterns)
 
 
-files = sorted(p for p in P.glob("*.parquet")) + sorted(P.glob("*.gpkg")) + [config.FINAL / "panel_bg_quarter.csv"]
+files = sorted(p for p in P.glob("*.parquet")) + sorted(P.glob("*.gpkg")) + sorted(config.FINAL.glob("*.csv"))
 for f in files:
     if f.suffix == ".gpkg":
         cols = set()
         for layer in gpd.list_layers(f)["name"]:
             cols |= set(gpd.read_file(f, layer=layer, rows=1).columns)
     elif f.suffix == ".csv":
-        cols = set(panel.columns)
+        cols = set(final[f.name].columns)
     else:
         cols = set(pd.read_parquet(f).columns)
     cols.discard("geometry")
@@ -165,11 +200,11 @@ for f in files:
 
 # Every file in data/processed/ is listed in the processed data dictionary, and every listed file exists, so
 # leftover files from older versions of the pipeline (or undocumented new ones) are caught.
-listed = set(re.findall(r"^\| `([^`]+\.(?:parquet|gpkg|csv))` \|", (config.REPO_ROOT / "docs/processed_data_dictionary.md")
+listed = set(re.findall(r"^\| `([^`]+\.(?:parquet|gpkg|csv))` \|", (config.REPO_ROOT / "docs/reference/processed_data_dictionary.md")
                         .read_text(encoding="utf-8"), flags=re.M))
-on_disk = {p.name for p in P.iterdir() if p.is_file()} | {"data/final/panel_bg_quarter.csv"}
+on_disk = {p.name for p in P.iterdir() if p.is_file()} | {f"data/final/{n}" for n in final}
 extra, absent = sorted(on_disk - listed), sorted(listed - on_disk)
-check("documentation", "Files in data/processed match the list in docs/processed_data_dictionary.md",
+check("documentation", "Files in data/processed and data/final match the list in docs/reference/processed_data_dictionary.md",
       f"{len(listed)} files", "match" if not (extra or absent) else f"not listed: {extra}; listed but missing: {absent}",
       not extra and not absent)
 

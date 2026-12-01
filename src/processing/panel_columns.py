@@ -1,6 +1,6 @@
 """Definitions of every column in data/final/panel_bg_quarter.csv.
 
-Step 10 writes these into the column table of data/final/README.md and stops with an error if the table and
+Step 10 writes these into the column table of docs/reference/columns.md and stops with an error if the table and
 this list ever disagree (a column without a definition, or a definition for a column that no longer exists).
 When you add, rename or remove a column in 10_panel.py, update this list.
 

@@ -1,8 +1,38 @@
-# Data files
+# Data sources and files
 
-The listed raw snapshots are committed so all teammates can use the same source versions. Generated processed outputs stay out of Git, except the final modeling table, `final/panel_bg_quarter.csv` (see the main README). Run `src/download_public_data.ps1` to retrieve the public datasets; it skips any file already present in `raw/`. Use `-Refresh <file names>` (or `-Refresh all`) to download fresh copies.
+## Sources
 
-`raw/download_manifest.csv` records each raw file's download date, size and source (URL and query; API keys are never stored). Files downloaded before the manifest existed (2026-11-30) carry the date from the project log and a note saying so.
+Every source used, what it is for, and what is committed. All raw files are in `raw/`, so the tables can be
+rebuilt without downloading anything (`docs/reference/rebuilding.md`).
+
+| Source | Use | Acquisition/status |
+|---|---|---|
+| [MassDOT Massachusetts Vehicle Census, block-group snapshot](https://geo-massdot.opendata.arcgis.com/datasets/4bf69d191aaf4be68d024819366256a4) | EV counts and estimated daily mileage by fuel class | Raw snapshot committed in `data/raw/` |
+| [MassDOT Vehicle Census, ZIP-code snapshot](https://www.arcgis.com/home/item.html?id=f4c2bfbcff9a44cda83a7a1c8e366d6d) and [Census 2020 ZCTAs (TIGERweb)](https://tigerweb.geo.census.gov/arcgis/rest/services/TIGERweb/PUMA_TAD_TAZ_UGA_ZCTA/MapServer/7) | Same vehicles located by ZIP code. Used to correct block-group counts for vehicles with no block group, and to identify fleets | ZIP snapshot and the ZCTAs around Boston committed in `data/raw/` |
+| [U.S. Census ACS 5-year API](https://api.census.gov/data/2024/acs/acs5.html) | Population, income, tenure, housing structure, and vehicle availability | 2024 Suffolk County block-group estimates, their margins of error, and tract-level median income (to fill block groups where income is withheld), committed in `data/raw/` |
+| [DOE AFDC / NLR stations API](https://developer.nlr.gov/docs/transportation/alt-fuel-stations-v1/all/) | Existing stations, access, operational status, charging ports | Current public and available Massachusetts EV stations committed in `data/raw/` |
+| [MassGIS 2020 Environmental Justice populations](https://arcgisserver.digital.mass.gov/arcgisserver/rest/services/AGOL/EJ2020/FeatureServer/0) | EJ block-group comparison | Suffolk County EJ block groups (2020 geography) committed in `data/raw/` |
+| [Boston City Property Audit (Jan 2026)](https://services.arcgis.com/sFnw0xNflSi8J0uh/ArcGIS/rest/services/City_Property_Audit_January_2026/FeatureServer/0) and [Parking Meters](https://gisportal.boston.gov/arcgis/rest/services/Infrastructure/OpenData/MapServer/9) | Candidate municipal properties and possible curbside locations | Both committed in `data/raw/`. Audit includes owned or rented property; parking meters are a location proxy, not proof of EV installation eligibility. |
+| [Boston Transportation Department municipal parking lots](https://gis.boston.gov/arcgis/rest/services/BTD/Cartegraph_BTD_readonly/FeatureServer/35) | The city's own list of municipal lots, with space counts: the main candidate sites | 36 lots committed in `data/raw/` |
+| [LEHD LODES8 Workplace Area Characteristics](https://lehd.ces.census.gov/data/lodes/LODES8/ma/wac/) | Jobs by workplace census block (job density) | Massachusetts files for 2020-2024 committed in `data/raw/` |
+| [Boston Buildings Inventory](https://data.boston.gov/dataset/boston-buildings-inventory) and [Parcels 2025](https://data.boston.gov/dataset/parcels-2025) | Residential and commercial building counts; parcel polygons to locate buildings | Feb 2020 inventory (owner names removed) and 2025 parcel polygons committed in `data/raw/` |
+| [Census 2020 blocks (TIGERweb)](https://tigerweb.geo.census.gov/arcgis/rest/services/TIGERweb/Tracts_Blocks/MapServer/12) | 2020 population and homes per census block, to place each block group's demand point where its residents live | Suffolk County blocks (counts and internal points, no outlines) committed in `data/raw/` |
+| [Census TIGER/Line](https://www.census.gov/geographies/mapping-files/time-series/geo/tiger-line-file.html) and [2020-2010 block-group relationship file](https://www.census.gov/geographies/reference-files/time-series/geo/relationship-files.html) | Block-group boundaries and land area, Boston city boundary, 2010-to-2020 block-group matching | 2024 and 2010 Massachusetts block groups, 2024 places, and the Massachusetts rows of the relationship file committed in `data/raw/` |
+| [OpenStreetMap walking routes](https://routing.openstreetmap.de/) (public router, foot profile) | Real walking distances for a sample of block group-to-site pairs, to measure how much longer a walk is than a straight line (1.30) | 3,033 pairs committed in `data/raw/`, made by `src/checks/walking_route_sample.py` |
+
+ACS five-year estimates overlap across release years, so adjacent vintages are not independent annual measurements. The 2024 ACS vintage represents 2020-2024. Suffolk County includes municipalities outside Boston, so the analysis must later spatially filter to the chosen Boston boundary.
+
+## Where the data lives
+
+- `raw/`: source snapshots, committed so every teammate uses the same versions. `raw/download_manifest.csv`
+  records each file's download date, size and source (URL and query; API keys are never stored). Files
+  downloaded before the manifest existed (2026-11-30) carry the date from the project log and a note saying so.
+- `processed/`: outputs of each processing step, not committed (`run_all.py` makes them). Described in
+  `docs/reference/processed_data_dictionary.md`.
+- `final/`: the shared tables, one set per step of the proposal, committed. Start with the main README.
+
+To download fresh copies of the sources, run `src/download_public_data.ps1` (details in `docs/reference/rebuilding.md`).
+It skips files already in `raw/`; use `-Refresh <file names>` (or `-Refresh all`) to replace them.
 
 ## API keys
 
@@ -17,7 +47,7 @@ A `-CensusApiKey` / `-NlrApiKey` parameter or a `$env:CENSUS_API_KEY` / `$env:NL
 
 ## Raw files (download dates are in `raw/download_manifest.csv`)
 
-- `raw/massdot_mvc_snapshot_block_group.csv` — MassDOT MVC block-group snapshot (42.5 MB). The source has quarterly records from 2020-01-01 through 2026-10-01 and fuel classes `Hybrid`, `Not Advanced`, and `Zero-Emission`. `Zero-Emission` includes battery EVs and plug-in hybrids; see `docs/data_dictionary_and_decisions.md`. `BLOCKGROUP` uses 2020 Census block groups (all 672 Suffolk IDs match the 2024 ACS). `MUNICIPALITY` is the garaging municipality. Filter to Boston spatially using block groups, and use `MUNICIPALITY` only for city totals. Many vehicles have a blank `BLOCKGROUP`, increasingly so after 2024; see the geocoding caveat in the data dictionary.
+- `raw/massdot_mvc_snapshot_block_group.csv` — MassDOT MVC block-group snapshot (42.5 MB). The source has quarterly records from 2020-01-01 through 2026-10-01 and fuel classes `Hybrid`, `Not Advanced`, and `Zero-Emission`. `Zero-Emission` includes battery EVs and plug-in hybrids; see `docs/reference/data_dictionary_and_decisions.md`. `BLOCKGROUP` uses 2020 Census block groups (all 672 Suffolk IDs match the 2024 ACS). `MUNICIPALITY` is the garaging municipality. Filter to Boston spatially using block groups, and use `MUNICIPALITY` only for city totals. Many vehicles have a blank `BLOCKGROUP`, increasingly so after 2024; see the geocoding caveat in the data dictionary.
 - `raw/afdc_public_ev_stations_ma.geojson` — 4,653 currently available, public EV charging stations in Massachusetts from the official NLR/DOE AFDC API (14.6 MB). The query filters `fuel_type=ELEC`, `access=public`, `status=E`; retain `restricted_access` because public stations can still be restricted to patrons of a host business. This is a current snapshot, not historical station coverage.
 - `raw/massgis_ej2020_suffolk.geojson` — official MassGIS 2020 Environmental Justice Populations layer (`AGOL/EJ2020` on the state map server), Suffolk County only: 548 block groups (0.9 MB). Uses 2020 block-group IDs (`GEOID`). Lists only EJ block groups; `EJ_CRITERIA` combines M (minority), I (income), E (English isolation).
 - `raw/massgis_2020_ej_boston.geojson` — superseded; kept only for the comparison in step 7. 428 Boston features from a regional planning agency's copy of an EJ layer (1.3 MB). Despite the name, `GEOID10` holds 2010 block-group IDs and the shapes are 2010 block groups.
@@ -25,7 +55,7 @@ A `-CensusApiKey` / `-NlrApiKey` parameter or a `$env:CENSUS_API_KEY` / `$env:NL
 - `raw/boston_municipal_parking_lots.geojson` — the Boston Transportation Department's layer of city-owned municipal parking lots (36 records, 32 with outlines; 1,375 spaces). Fields: `lotnumber`, address, `neighborhood`, `ward`, `numberofspaces`. The authoritative list of municipal lots for step 8.
 - `raw/boston_parking_meters.geojson` — 6,955 current parking-meter features (7.2 MB). These are a possible curbside screening layer, not an inventory of locations cleared for charger installation.
 
-- `raw/acs_2024_suffolk_block_groups.json` — 2024 ACS 5-year extract for 681 Suffolk County block groups (0.1 MB). The 2020-2024 estimate period overlaps MVC quarters and is not an annual observation. Suffolk County includes areas outside Boston; use the Boston place boundary to filter its block groups. Median income (`B19013_001E`) is a negative annotation code (e.g. `-666666666`) for 129 block groups; treat these as missing. Fields are listed in `docs/data_dictionary_and_decisions.md`.
+- `raw/acs_2024_suffolk_block_groups.json` — 2024 ACS 5-year extract for 681 Suffolk County block groups (0.1 MB). The 2020-2024 estimate period overlaps MVC quarters and is not an annual observation. Suffolk County includes areas outside Boston; use the Boston place boundary to filter its block groups. Median income (`B19013_001E`) is a negative annotation code (e.g. `-666666666`) for 129 block groups; treat these as missing. Fields are listed in `docs/reference/data_dictionary_and_decisions.md`.
 - `raw/acs_2024_suffolk_block_groups_moe.json` — margins of error for the same block groups and variables (each `_E` estimate has an `_M` twin; 0.1 MB). The true value lies within estimate ± margin with 90% confidence. Negative values are Census codes (e.g. `-222222222`, too few responses to compute a margin), not data.
 - `raw/acs_2024_suffolk_tracts_income.json` — 2024 ACS 5-year median household income and its margin of error for the 235 Suffolk County census tracts (a tract holds a few block groups; 0.01 MB). Used to fill block groups whose own median income is withheld.
 - `raw/tiger_2024_ma_block_groups.zip` — Census TIGER/Line 2024 Massachusetts block-group shapefile (8.8 MB). 2020-vintage geography matching ACS 2024, LODES8, and the MVC. `ALAND` is land area in square meters, for density features.
