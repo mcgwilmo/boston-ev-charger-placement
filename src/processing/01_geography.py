@@ -1,11 +1,12 @@
 """Step 1: geography backbone.
 
-Builds the set of 2020 Census block groups within Boston city limits, and the
-2010 -> 2020 block-group crosswalk used to convert 2010-vintage sources (EJ layer).
+Builds the set of 2020 Census block groups within Boston city limits, the
+2010 -> 2020 block-group crosswalk used to convert 2010-vintage sources (EJ layer), and
+the block group -> ZIP code (ZCTA) crosswalk used with the Vehicle Census ZIP snapshot.
 
 Inputs  (data/raw/): tiger_2024_ma_block_groups.zip, tiger_2024_ma_places.zip,
-                     census_bg2020_bg2010_relationship_ma.txt
-Outputs (data/processed/): bg_boston.gpkg, bg2010_to_bg2020.parquet,
+                     census_bg2020_bg2010_relationship_ma.txt, census_2020_zcta_boston_area.geojson
+Outputs (data/processed/): bg_boston.gpkg, bg2010_to_bg2020.parquet, bg_to_zcta.parquet,
                            qa/01_geography.md, qa/01_geography_map.png
 """
 import json
@@ -108,6 +109,24 @@ qa.append(f"- 2020 BGs whose weights don't sum to 1 (+/-0.001): {int(((s20 - 1).
 unchanged = xw[(xw["w_10_to_20"] > 0.999) & (xw["w_20_from_10"] > 0.999)]
 qa.append(f"- Boston 2020 BGs identical to a single 2010 BG: "
           f"{unchanged['GEOID20'].isin(ids).sum()} of {len(ids)}")
+
+# --- Block group -> ZIP code (ZCTA) crosswalk -------------------------------------------------
+# Links block groups to the ZIP codes in the Vehicle Census ZIP snapshot. Weight = share of the
+# block group's polygon area in each ZCTA, renormalized to sum to 1 (ZCTAs omit some water).
+zcta = gpd.read_file(config.RAW / "census_2020_zcta_boston_area.geojson").to_crs(config.CRS_METRIC)
+ov = gpd.overlay(boston_bg[["GEOID", "geometry"]], zcta[["ZCTA5", "geometry"]],
+                 how="intersection", keep_geom_type=True)
+ov["area"] = ov.geometry.area
+ov = ov[ov["area"] > 1.0]  # drop sub-square-meter slivers from boundary noise
+ov["w_bg_in_zip"] = ov["area"] / ov.groupby("GEOID")["area"].transform("sum")
+bz = ov[["GEOID", "ZCTA5", "w_bg_in_zip"]].sort_values(["GEOID", "ZCTA5"])
+bz.to_parquet(config.PROCESSED / "bg_to_zcta.parquet", index=False)
+top = bz.groupby("GEOID")["w_bg_in_zip"].max()
+qa.append("\n## Block group -> ZIP (ZCTA) crosswalk")
+qa.append(f"- Boston block groups matched to a ZCTA: {bz.GEOID.nunique()} of {len(ids)} "
+          f"(unmatched: {sorted(ids - set(bz.GEOID))})")
+qa.append(f"- ZCTAs touched: {bz.ZCTA5.nunique()}; block groups with >= 95% of area in one ZCTA: "
+          f"{int((top >= 0.95).sum())}; split across ZCTAs (largest share < 95%): {int((top < 0.95).sum())}")
 
 # --- Map ------------------------------------------------------------------------------
 fig, ax = plt.subplots(figsize=(8, 9))

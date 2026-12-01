@@ -25,6 +25,13 @@ if (-not (Test-Path -LiteralPath $mvcPath)) {
     Invoke-WebRequest -Uri $mvcUrl -OutFile $mvcPath
 }
 
+# MassDOT Vehicle Census ZIP-code snapshot (same vehicles, located by ZIP code; includes VEHICLEUSE).
+# Far fewer blank locations than the block-group layer; used to localize un-geocoded vehicles.
+$mvcZipPath = Join-Path $raw 'massdot_mvc_snapshot_zip_code.csv'
+if (-not (Test-Path -LiteralPath $mvcZipPath)) {
+    Invoke-WebRequest -Uri 'https://www.arcgis.com/sharing/rest/content/items/f4c2bfbcff9a44cda83a7a1c8e366d6d/data' -OutFile $mvcZipPath -UseBasicParsing
+}
+
 # MassGIS 2020 EJ block groups, filtered to Boston and exported as GeoJSON.
 $ejUrl = 'https://services6.arcgis.com/euKKjtGUuDiy24vy/ArcGIS/rest/services/srpedd_exp_2020ejbg/FeatureServer/10/query?where=MUNICIPALI%3D%27Boston%27&outFields=GEOID10,EJ,EJ_CRITERI&returnGeometry=true&outSR=4326&f=geojson'
 $ejPath = Join-Path $raw 'massgis_2020_ej_boston.geojson'
@@ -81,6 +88,11 @@ function Export-ArcGisLayer([string]$LayerUrl, [string]$OutputPath, [string]$Out
 # City of Boston 2026 property audit and current parking-meter locations.
 Export-ArcGisLayer 'https://services.arcgis.com/sFnw0xNflSi8J0uh/ArcGIS/rest/services/City_Property_Audit_January_2026/FeatureServer/0' (Join-Path $raw 'boston_city_property_audit_2026.geojson')
 Export-ArcGisLayer 'https://gisportal.boston.gov/arcgis/rest/services/Infrastructure/OpenData/MapServer/9' (Join-Path $raw 'boston_parking_meters.geojson')
+
+# Census 2020 ZIP Code Tabulation Areas intersecting a box around Boston (TIGERweb).
+# Used to link block groups to the ZIP codes in the Vehicle Census ZIP snapshot.
+$bostonBox = [uri]::EscapeDataString('-71.20,42.22,-70.90,42.40')
+Export-ArcGisLayer 'https://tigerweb.geo.census.gov/arcgis/rest/services/TIGERweb/PUMA_TAD_TAZ_UGA_ZCTA/MapServer/7' (Join-Path $raw 'census_2020_zcta_boston_area.geojson') 'ZCTA5,AREALAND' ('&geometry=' + $bostonBox + '&geometryType=esriGeometryEnvelope&inSR=4326&spatialRel=esriSpatialRelIntersects&geometryPrecision=6')
 
 function Save-Download([string]$Url, [string]$OutputPath) {
     if (-not (Test-Path -LiteralPath $OutputPath)) {

@@ -19,6 +19,7 @@ The source proposal does not directly measure household charging access or charg
 | Source | Use | Acquisition/status |
 |---|---|---|
 | [MassDOT Massachusetts Vehicle Census, block-group snapshot](https://geo-massdot.opendata.arcgis.com/datasets/4bf69d191aaf4be68d024819366256a4) | EV counts and estimated daily mileage by fuel class | Raw snapshot committed in `data/raw/` |
+| [MassDOT Vehicle Census, ZIP-code snapshot](https://www.arcgis.com/home/item.html?id=f4c2bfbcff9a44cda83a7a1c8e366d6d) and [Census 2020 ZCTAs (TIGERweb)](https://tigerweb.geo.census.gov/arcgis/rest/services/TIGERweb/PUMA_TAD_TAZ_UGA_ZCTA/MapServer/7) | Same vehicles located by ZIP code. Used to correct block-group counts for vehicles with no block group, and to identify fleets | ZIP snapshot and the ZCTAs around Boston committed in `data/raw/` |
 | [U.S. Census ACS 5-year API](https://api.census.gov/data/2024/acs/acs5.html) | Population, income, tenure, housing structure, and vehicle availability | 2024 Suffolk County block-group extract committed in `data/raw/` |
 | [DOE AFDC / NLR stations API](https://developer.nlr.gov/docs/transportation/alt-fuel-stations-v1/all/) | Existing stations, access, operational status, charging ports | Current public and available Massachusetts EV stations committed in `data/raw/` |
 | [MassGIS 2020 Environmental Justice populations](https://www.mass.gov/info-details/massgis-data-2020-environmental-justice-populations) | EJ block-group comparison | Boston features committed in `data/raw/` |
