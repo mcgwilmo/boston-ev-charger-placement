@@ -3,7 +3,10 @@
 **Goal:** for each block group, the charging ports its residents need minus the ports already within a short
 walk. This "gap" is the demand the optimization tries to cover.
 
-**Files:** your step 1 forecast, and `data/final/block_groups.csv` (one row per block group, 581).
+**Files:** [2025 Q4 forecast](../data/final/step2_forecasts_2025q4.csv) (use the raw_count_Lasso column), and `data/final/block_groups.csv` (one row per block group, 581).
+
+Join on GEOID as text. The forecasts cover 556 modeled block groups. Keep the 25 excluded groups unscored.
+Use the [2027 Q4 scenario](../data/final/step2_scenario_2027q4.csv) if the analysis calls for a later horizon, with estimated 2026 Q4 origin counts.
 
 ## Recipe
 

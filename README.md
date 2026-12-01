@@ -25,6 +25,8 @@ Big decisions already made, and what the team still has to decide: [`docs/decisi
 - [Step 2 primary forecast (2025 Q4)](data/final/step2_forecasts_2025q4.csv) starts from the stable 2024 Q4 block-group counts.
 - [Step 2 scenario (2027 Q4)](data/final/step2_scenario_2027q4.csv) starts from the estimated 2026 Q4 block-group counts.
 
+[Fitted models and portable parameters](models/ev_forecast/) are available for reuse. Raw-count Lasso is the default Step 2 forecast.
+
 Both forecast CSVs cover 556 modeled block groups and include Elastic Net, Lasso, and recent-growth forecasts. Join them to block_groups.csv on GEOID as text. These are forecast exports from the modeling workflow.
 
 ## Rebuilding the data (optional)

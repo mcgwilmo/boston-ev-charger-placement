@@ -1,0 +1,238 @@
+{
+  "forecast_horizon_quarters": 4,
+  "latest_training_target": "2024Q4",
+  "training_rows_per_model": 8896,
+  "python_package_versions": {
+    "numpy": "2.5.3",
+    "scipy": "1.18.1",
+    "pandas": "3.1.2",
+    "scikit-learn": "1.9.1",
+    "joblib": "1.6.0"
+  },
+  "forecast_count_floor": 0,
+  "models": {
+    "annual_change_ElasticNet": {
+      "pipeline_file": "annual_change_ElasticNet.joblib",
+      "target": "annual_change",
+      "annual_change_offset_feature": "ev_count_adj",
+      "regularization": {
+        "alpha": 0.1,
+        "l1_ratio": 0.5
+      },
+      "intercept": 2.391060601286671,
+      "features": [
+        {
+          "name": "ev_count_adj",
+          "imputation_median": 2.896019797,
+          "scaler_mean": 5.053404843698303,
+          "scaler_scale": 6.646380443560081,
+          "coefficient": 1.6308738798762155
+        },
+        {
+          "name": "n_residential",
+          "imputation_median": 128.0,
+          "scaler_mean": 136.3294083717695,
+          "scaler_scale": 103.93888389402454,
+          "coefficient": 0.4696001366444108
+        },
+        {
+          "name": "n_commercial_per_km2",
+          "imputation_median": 35.318428265,
+          "scaler_mean": 67.8809549071133,
+          "scaler_scale": 99.95807890943956,
+          "coefficient": -0.0
+        },
+        {
+          "name": "median_income",
+          "imputation_median": 99578.5,
+          "scaler_mean": 107667.93715679857,
+          "scaler_scale": 57284.46755077097,
+          "coefficient": 0.2153481363825222
+        },
+        {
+          "name": "pop_density_km2",
+          "imputation_median": 8960.428465500001,
+          "scaler_mean": 10687.310233454424,
+          "scaler_scale": 8032.236103735174,
+          "coefficient": -0.08107315345298738
+        },
+        {
+          "name": "job_density_avg_km2",
+          "imputation_median": 1226.448918,
+          "scaler_mean": 6265.996693657787,
+          "scaler_scale": 19033.585300726438,
+          "coefficient": 0.08131793373222936
+        },
+        {
+          "name": "renter_share",
+          "imputation_median": 0.64080621905,
+          "scaler_mean": 0.6288632333651439,
+          "scaler_scale": 0.2546511826366632,
+          "coefficient": -0.0
+        },
+        {
+          "name": "single_unit_share",
+          "imputation_median": 0.12923107675,
+          "scaler_mean": 0.20685545317155216,
+          "scaler_scale": 0.22187044114258797,
+          "coefficient": 0.05455044622211028
+        },
+        {
+          "name": "no_vehicle_share",
+          "imputation_median": 0.29428914424999997,
+          "scaler_mean": 0.32583569554899283,
+          "scaler_scale": 0.21790930718757417,
+          "coefficient": -0.0
+        }
+      ]
+    },
+    "raw_count_Lasso": {
+      "pipeline_file": "raw_count_Lasso.joblib",
+      "target": "raw_count",
+      "annual_change_offset_feature": null,
+      "regularization": {
+        "alpha": 0.03162277660168379
+      },
+      "intercept": 7.444465444951686,
+      "features": [
+        {
+          "name": "ev_count_adj",
+          "imputation_median": 2.896019797,
+          "scaler_mean": 5.053404843698303,
+          "scaler_scale": 6.646380443560081,
+          "coefficient": 8.379292628743737
+        },
+        {
+          "name": "n_residential",
+          "imputation_median": 128.0,
+          "scaler_mean": 136.3294083717695,
+          "scaler_scale": 103.93888389402454,
+          "coefficient": 0.4987448286040341
+        },
+        {
+          "name": "n_commercial_per_km2",
+          "imputation_median": 35.318428265,
+          "scaler_mean": 67.8809549071133,
+          "scaler_scale": 99.95807890943956,
+          "coefficient": -0.0
+        },
+        {
+          "name": "median_income",
+          "imputation_median": 99578.5,
+          "scaler_mean": 107667.93715679857,
+          "scaler_scale": 57284.46755077097,
+          "coefficient": 0.18970007241146372
+        },
+        {
+          "name": "pop_density_km2",
+          "imputation_median": 8960.428465500001,
+          "scaler_mean": 10687.310233454424,
+          "scaler_scale": 8032.236103735174,
+          "coefficient": -0.08440475675714132
+        },
+        {
+          "name": "job_density_avg_km2",
+          "imputation_median": 1226.448918,
+          "scaler_mean": 6265.996693657787,
+          "scaler_scale": 19033.585300726438,
+          "coefficient": 0.0973233326024176
+        },
+        {
+          "name": "renter_share",
+          "imputation_median": 0.64080621905,
+          "scaler_mean": 0.6288632333651439,
+          "scaler_scale": 0.2546511826366632,
+          "coefficient": 0.0
+        },
+        {
+          "name": "single_unit_share",
+          "imputation_median": 0.12923107675,
+          "scaler_mean": 0.20685545317155216,
+          "scaler_scale": 0.22187044114258797,
+          "coefficient": 0.06260966509407745
+        },
+        {
+          "name": "no_vehicle_share",
+          "imputation_median": 0.29428914424999997,
+          "scaler_mean": 0.32583569554899283,
+          "scaler_scale": 0.21790930718757417,
+          "coefficient": 0.0
+        }
+      ]
+    },
+    "raw_count_Ridge": {
+      "pipeline_file": "raw_count_Ridge.joblib",
+      "target": "raw_count",
+      "annual_change_offset_feature": null,
+      "regularization": {
+        "alpha": 0.01
+      },
+      "intercept": 7.444465444951686,
+      "features": [
+        {
+          "name": "ev_count_adj",
+          "imputation_median": 2.896019797,
+          "scaler_mean": 5.053404843698303,
+          "scaler_scale": 6.646380443560081,
+          "coefficient": 8.390629473161479
+        },
+        {
+          "name": "n_residential",
+          "imputation_median": 128.0,
+          "scaler_mean": 136.3294083717695,
+          "scaler_scale": 103.93888389402454,
+          "coefficient": 0.567469725880839
+        },
+        {
+          "name": "n_commercial_per_km2",
+          "imputation_median": 35.318428265,
+          "scaler_mean": 67.8809549071133,
+          "scaler_scale": 99.95807890943956,
+          "coefficient": -0.05313498677286248
+        },
+        {
+          "name": "median_income",
+          "imputation_median": 99578.5,
+          "scaler_mean": 107667.93715679857,
+          "scaler_scale": 57284.46755077097,
+          "coefficient": 0.27957015177222927
+        },
+        {
+          "name": "pop_density_km2",
+          "imputation_median": 8960.428465500001,
+          "scaler_mean": 10687.310233454424,
+          "scaler_scale": 8032.236103735174,
+          "coefficient": -0.12427181060818639
+        },
+        {
+          "name": "job_density_avg_km2",
+          "imputation_median": 1226.448918,
+          "scaler_mean": 6265.996693657787,
+          "scaler_scale": 19033.585300726438,
+          "coefficient": 0.14266747534962557
+        },
+        {
+          "name": "renter_share",
+          "imputation_median": 0.64080621905,
+          "scaler_mean": 0.6288632333651439,
+          "scaler_scale": 0.2546511826366632,
+          "coefficient": 0.10329825183423332
+        },
+        {
+          "name": "single_unit_share",
+          "imputation_median": 0.12923107675,
+          "scaler_mean": 0.20685545317155216,
+          "scaler_scale": 0.22187044114258797,
+          "coefficient": 0.1394637786827804
+        },
+        {
+          "name": "no_vehicle_share",
+          "imputation_median": 0.29428914424999997,
+          "scaler_mean": 0.32583569554899283,
+          "scaler_scale": 0.21790930718757417,
+          "coefficient": 0.09792287119057369
+        }
+      ]
+    }
+  }
+}
