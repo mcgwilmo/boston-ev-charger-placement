@@ -144,6 +144,45 @@ LIMITED_ACCESS_PHRASES = ["obtain approval", "Teslas only"]
 STATION_BATCH_MIN_RECORDS = 20
 STATION_BATCH_MIN_SITES = 5
 
+# --- Candidate sites (City Property Audit Jan 2026; parking meters) ---------------------
+# The audit has no land-use field, so parking lots are found by name. Matching is case-insensitive.
+LOT_NAME_PATTERN = r"parking|\blots?\b|garage"
+# Tier 1: public municipal parking run by the Transportation Department.
+LOT_TIER1_PATTERN = r"^Municipal Lot$|^Lafayette Garage$"
+# Tier 2: parking lots at public-facing city buildings (libraries, schools, city archives), held by these
+# departments: library, schools, property management.
+LOT_TIER2_CUSTODY = ["BPL", "BPS", "PMD"]
+# Tier 3: lots of other public agencies (Water and Sewer Commission, Public Health Commission), for a
+# separate scenario only.
+LOT_TIER3_OWNERS = ["BWSC", "BPHC"]
+# Name matches that are not usable parking lots: grass areas, playgrounds, stairs, plazas, maintenance
+# yards, the tow lot, and parcels that are mostly a building or a sports field.
+LOT_EXCLUDE_PATTERN = (r"grass|tot lot|stairs|plaza|salt shed|tow lot|ball field|sports areas|part of building|"
+                       r"building,|building &|temp parking")
+# Police, fire and public-works lots hold service vehicles and are not open to the public.
+LOT_EXCLUDE_CUSTODY = ["BPD", "BFD", "PWD"]
+
+# Parcels of the same lot are merged when they are within this distance of each other.
+LOT_MERGE_DISTANCE_M = 3
+# Municipal lots use the space counts in the Transportation Department's lot layer. Other lots' spaces are
+# estimated as lot area / LOT_SQFT_PER_SPACE: 375 is the median for the 32 municipal lots (city space counts
+# vs their outlines; middle half 320-470), higher than the textbook 300-350 because real lots include
+# landscaping, sidewalks and odd shapes. Ports per lot are capped at LOT_MAX_PORTS. Both are assumptions to vary.
+LOT_SQFT_PER_SPACE = 375
+# A property-audit "Municipal Lot" parcel within this distance of a lot in the city's lot layer is the same lot.
+LOT_CITY_LIST_MATCH_M = 3
+LOT_MAX_PORTS = 20
+LOT_MIN_SPACES = 2
+
+# Curbside: meters are one per space. Ports per block face are capped at CURB_MAX_PORTS (assumption).
+CURB_MAX_PORTS = 4
+# Meters on boundary streets fall just outside the Boston block groups (the line runs along the street);
+# meters within this distance are assigned to the nearest Boston block group.
+CURB_SNAP_DISTANCE_M = 50
+
+# A candidate within this distance of an existing station is flagged as already having a charger on site.
+CANDIDATE_STATION_ON_SITE_M = 30
+
 # Decision #4: keep the panel quarterly (MVC quarter start dates, e.g. 2026-10-01).
 TIME_GRAIN = "quarter"
 

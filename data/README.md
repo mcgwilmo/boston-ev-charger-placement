@@ -20,6 +20,7 @@ A `-CensusApiKey` / `-NlrApiKey` parameter or a `$env:CENSUS_API_KEY` / `$env:NL
 - `raw/massgis_ej2020_suffolk.geojson` — official MassGIS 2020 Environmental Justice Populations layer (`AGOL/EJ2020` on the state map server), Suffolk County only: 548 block groups (0.9 MB). Uses 2020 block-group IDs (`GEOID`). Lists only EJ block groups; `EJ_CRITERIA` combines M (minority), I (income), E (English isolation).
 - `raw/massgis_2020_ej_boston.geojson` — superseded; kept only for the comparison in step 7. 428 Boston features from a regional planning agency's copy of an EJ layer (1.3 MB). Despite the name, `GEOID10` holds 2010 block-group IDs and the shapes are 2010 block groups.
 - `raw/boston_city_property_audit_2026.geojson` — 2,910 features from the January 2026 City Property Audit (3.5 MB). The source includes city-owned or rented properties; determine which entries are municipal lots that can be candidates.
+- `raw/boston_municipal_parking_lots.geojson` — the Boston Transportation Department's layer of city-owned municipal parking lots (36 records, 32 with outlines; 1,375 spaces). Fields: `lotnumber`, address, `neighborhood`, `ward`, `numberofspaces`. The authoritative list of municipal lots for step 8.
 - `raw/boston_parking_meters.geojson` — 6,955 current parking-meter features (7.2 MB). These are a possible curbside screening layer, not an inventory of locations cleared for charger installation.
 
 ## Downloaded on 2026-11-30

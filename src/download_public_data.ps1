@@ -99,6 +99,9 @@ function Export-ArcGisLayer([string]$LayerUrl, [string]$OutputPath, [string]$Out
 # City of Boston 2026 property audit and current parking-meter locations.
 Export-ArcGisLayer 'https://services.arcgis.com/sFnw0xNflSi8J0uh/ArcGIS/rest/services/City_Property_Audit_January_2026/FeatureServer/0' (Join-Path $raw 'boston_city_property_audit_2026.geojson')
 Export-ArcGisLayer 'https://gisportal.boston.gov/arcgis/rest/services/Infrastructure/OpenData/MapServer/9' (Join-Path $raw 'boston_parking_meters.geojson')
+# Boston Transportation Department's own layer of the city's municipal parking lots, with lot numbers and
+# space counts (the authoritative list; the property audit has no land-use field).
+Export-ArcGisLayer 'https://gis.boston.gov/arcgis/rest/services/BTD/Cartegraph_BTD_readonly/FeatureServer/35' (Join-Path $raw 'boston_municipal_parking_lots.geojson') 'lotnumber,addressnumber,street,neighborhood,ward,numberofspaces,ownedby,surfacetype,retired'
 
 # Census 2020 ZIP Code Tabulation Areas intersecting a box around Boston (TIGERweb).
 # Used to link block groups to the ZIP codes in the Vehicle Census ZIP snapshot.

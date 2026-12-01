@@ -75,6 +75,7 @@ If the repository sits in a Dropbox folder, mark `.venv` as ignored before insta
   - `05_buildings.py`: property counts by use, commercial, office and retail floor area, parking garages, and estimated homes for each Boston block group, from the February 2020 Buildings Inventory placed on the parcel map. Use the Census survey (`acs_bg.parquet`) rather than this file for home counts and housing type; see decision D14 in the data dictionary.
   - `06_stations.py`: existing public charging stations in and within 1 km of Boston (point file), with ports, power in kW, sites, and flags for stations most drivers cannot use (Tesla-only, residents-only); totals per block group now, within 1 km, and at the start of each quarter (a lower bound, because closed stations are missing). See decision D15.
   - `07_ej.py`: which Boston block groups are environmental justice (EJ) areas, with one column per state criterion (minority, income, English isolation), from the official MassGIS 2020 layer. See decision D16.
+  - `08_candidates.py`: candidate sites for new chargers: the city's municipal parking lots (from the Transportation Department's lot list) and other city lots from the Property Audit, sorted into tiers, and curbside block faces from parking meters, each with an assumed maximum number of ports and any chargers already on site. See decision D17.
 - Distances and areas are computed in EPSG:26986 (Massachusetts State Plane, meters); saved geometries use EPSG:4326. Block-group, block, and parcel IDs are kept as strings.
 
 ## Team workflow
