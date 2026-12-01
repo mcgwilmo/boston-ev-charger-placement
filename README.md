@@ -18,6 +18,15 @@ Read ID columns as text: `pd.read_csv(path, dtype={"GEOID": str})`.
 
 Big decisions already made, and what the team still has to decide: [`docs/decisions.md`](docs/decisions.md).
 
+## Forecasts and review maps
+
+- [Final forecasting notebook](boston_ev_annual_change.ipynb) compares annual-change and count models with recent growth. Run it from the repo root with the prepared panel in data/final.
+- [Yearly comparison maps (PDF)](docs/annual_q4_comparison_atlas.pdf) cover 2020–2027 Q4, followed by a 2021–2026 average map.
+- [Step 2 primary forecast (2025 Q4)](data/final/step2_forecasts_2025q4.csv) starts from the stable 2024 Q4 block-group counts.
+- [Step 2 scenario (2027 Q4)](data/final/step2_scenario_2027q4.csv) starts from the estimated 2026 Q4 block-group counts.
+
+Both forecast CSVs cover 556 modeled block groups and include Elastic Net, Lasso, and recent-growth forecasts. Join them to block_groups.csv on GEOID as text. These are forecast exports from the modeling workflow.
+
 ## Rebuilding the data (optional)
 
 The tables are already committed. To rebuild them from the source files in `data/raw/` (about a minute):
