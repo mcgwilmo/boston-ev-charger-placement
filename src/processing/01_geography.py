@@ -1,11 +1,13 @@
 """Step 1: geography backbone.
 
-Builds the set of 2020 Census block groups within Boston city limits, the
-2010 -> 2020 block-group crosswalk used to convert 2010-vintage sources (EJ layer), and
-the block group -> ZIP code (ZCTA) crosswalk used with the Vehicle Census ZIP snapshot.
+Builds the set of 2020 Census block groups within Boston city limits, each with a demand point
+(the population-weighted center of its 2020 Census blocks), the 2010 -> 2020 block-group crosswalk used to
+convert 2010-vintage sources, and the block group -> ZIP code (ZCTA) crosswalk used with the Vehicle Census
+ZIP snapshot.
 
 Inputs  (data/raw/): tiger_2024_ma_block_groups.zip, tiger_2024_ma_places.zip,
-                     census_bg2020_bg2010_relationship_ma.txt, census_2020_zcta_boston_area.geojson
+                     census_bg2020_bg2010_relationship_ma.txt, census_2020_zcta_boston_area.geojson,
+                     census_2020_blocks_suffolk.geojson
 Outputs (data/processed/): bg_boston.gpkg, bg2010_to_bg2020.parquet, bg_to_zcta.parquet,
                            qa/01_geography.md, qa/01_geography_map.png
 """
@@ -16,6 +18,7 @@ import matplotlib
 
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
+import numpy as np
 import pandas as pd
 
 import config
@@ -61,14 +64,64 @@ boston_bg["rep_y_m"] = rep.y
 rep_ll = gpd.GeoSeries(rep, crs=config.CRS_METRIC).to_crs(config.CRS_STORAGE)
 boston_bg["rep_lon"] = rep_ll.x
 boston_bg["rep_lat"] = rep_ll.y
-qa.append(f"- Water-only block groups (ALAND = 0): {int(boston_bg['water_only'].sum())} "
+
+# Demand point: where the block group's residents live, used for all distance work (steps 6 and 9). It is
+# the average location of the block group's 2020 Census blocks, each weighted by its 2020 population. A
+# block group is often mostly park, rail yard or water, so its geometric center can be far from any home.
+blocks = gpd.read_file(config.RAW / "census_2020_blocks_suffolk.geojson")
+blocks = pd.DataFrame(blocks.drop(columns="geometry"))
+n_blocks_suffolk = len(blocks)
+assert blocks["GEOID"].str.len().eq(15).all() and blocks["GEOID"].is_unique
+blocks["bg"] = blocks["GEOID"].str[:12]
+pts = gpd.GeoSeries(gpd.points_from_xy(blocks["INTPTLON"].astype(float), blocks["INTPTLAT"].astype(float)),
+                    crs=config.CRS_STORAGE).to_crs(config.CRS_METRIC)
+blocks["x"], blocks["y"] = pts.x.to_numpy(), pts.y.to_numpy()
+blocks = blocks[blocks["bg"].isin(boston_bg["GEOID"])].copy()
+blocks["wx"], blocks["wy"] = blocks["POP100"] * blocks["x"], blocks["POP100"] * blocks["y"]
+bg_pop = blocks.groupby("bg")[["POP100", "HU100", "wx", "wy"]].sum().rename(
+    columns={"POP100": "pop2020", "HU100": "homes2020"})
+boston_bg = boston_bg.merge(bg_pop, left_on="GEOID", right_index=True, how="left")
+boston_bg[["pop2020", "homes2020"]] = boston_bg[["pop2020", "homes2020"]].fillna(0).astype(int)
+has_pop = boston_bg["pop2020"] > 0
+boston_bg["demand_x_m"] = np.where(has_pop, boston_bg["wx"] / boston_bg["pop2020"].where(has_pop), boston_bg["rep_x_m"])
+boston_bg["demand_y_m"] = np.where(has_pop, boston_bg["wy"] / boston_bg["pop2020"].where(has_pop), boston_bg["rep_y_m"])
+boston_bg["demand_point_source"] = np.where(has_pop, "population-weighted center",
+                                            "representative point (no residents in 2020)")
+# A weighted center can land outside an oddly shaped block group (around a park or a bay). Then use the
+# center of the populated block nearest to it, so the point always sits where people live.
+center = gpd.GeoSeries(gpd.points_from_xy(boston_bg["demand_x_m"], boston_bg["demand_y_m"]),
+                       index=boston_bg.index, crs=config.CRS_METRIC)
+outside = has_pop & ~center.within(boston_bg.geometry)
+for i in boston_bg.index[outside]:
+    b = blocks[(blocks["bg"] == boston_bg.at[i, "GEOID"]) & (blocks["POP100"] > 0)]
+    j = ((b["x"] - boston_bg.at[i, "demand_x_m"]) ** 2 + (b["y"] - boston_bg.at[i, "demand_y_m"]) ** 2).idxmin()
+    boston_bg.loc[i, ["demand_x_m", "demand_y_m"]] = b.loc[j, ["x", "y"]].to_numpy()
+    boston_bg.at[i, "demand_point_source"] = "populated block nearest the weighted center"
+demand_ll = gpd.GeoSeries(gpd.points_from_xy(boston_bg["demand_x_m"], boston_bg["demand_y_m"]),
+                          crs=config.CRS_METRIC).to_crs(config.CRS_STORAGE)
+boston_bg["demand_lon"] = demand_ll.x.to_numpy()
+boston_bg["demand_lat"] = demand_ll.y.to_numpy()
+shift = pd.Series(np.hypot(boston_bg["demand_x_m"] - boston_bg["rep_x_m"],
+                           boston_bg["demand_y_m"] - boston_bg["rep_y_m"]).to_numpy(), index=boston_bg["GEOID"].to_numpy())
+
+qa.append("\n## Demand points (where residents live)")
+qa.append(f"- 2020 Census blocks in Suffolk County: {n_blocks_suffolk:,}; in Boston block groups: {len(blocks):,}")
+qa.append(f"- 2020 Census population of the Boston block groups: {boston_bg['pop2020'].sum():,} "
+          f"(official City of Boston 2020 count: 675,647; block groups follow the 50% rule, not the exact city line)")
+for k, v in boston_bg["demand_point_source"].value_counts().items():
+    qa.append(f"- {k}: {v}")
+qa.append(f"- Distance from the representative point to the demand point: median {shift.median():,.0f} m, "
+          f"90th percentile {shift.quantile(0.9):,.0f} m, largest {shift.max():,.0f} m ({shift.idxmax()})")
+
+qa.append(f"\n- Water-only block groups (ALAND = 0): {int(boston_bg['water_only'].sum())} "
           f"{sorted(boston_bg.loc[boston_bg['water_only'], 'GEOID'])}")
 qa.append(f"- Boston land area: {boston_bg['land_km2'].sum():.1f} km2")
 smallest = boston_bg.nsmallest(5, "land_km2")[["GEOID", "land_km2"]]
 qa.append("- Smallest land areas (km2): " + ", ".join(f"{g} {a:.4f}" for g, a in smallest.values))
 
 out_cols = ["GEOID", "TRACTCE", "BLKGRPCE", "ALAND", "AWATER", "land_km2", "water_only",
-            "boston_overlap_share", "rep_x_m", "rep_y_m", "rep_lon", "rep_lat", "geometry"]
+            "boston_overlap_share", "rep_x_m", "rep_y_m", "rep_lon", "rep_lat", "pop2020", "homes2020",
+            "demand_x_m", "demand_y_m", "demand_lon", "demand_lat", "demand_point_source", "geometry"]
 boston_bg[out_cols].sort_values("GEOID").to_crs(config.CRS_STORAGE).to_file(
     config.PROCESSED / "bg_boston.gpkg", driver="GPKG")
 

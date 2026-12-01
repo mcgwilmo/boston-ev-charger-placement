@@ -143,8 +143,8 @@ b_in = st[inb]
 cur = bg_totals(b_in)
 cur["has_station"] = cur["ports_total"] > 0
 
-# Ports near each block group, including stations just outside the city.
-rep = gpd.GeoDataFrame(bos[["GEOID"]], geometry=gpd.points_from_xy(bos["rep_x_m"], bos["rep_y_m"]),
+# Ports near each block group's demand point (where its residents live; step 1), including stations just outside the city.
+rep = gpd.GeoDataFrame(bos[["GEOID"]], geometry=gpd.points_from_xy(bos["demand_x_m"], bos["demand_y_m"]),
                        crs=config.CRS_METRIC)
 near = gpd.sjoin(rep.assign(geometry=rep.buffer(config.STATION_NEARBY_M)),
                  st[st["open_to_all"]][["ports_total", "ports_dc", "power_kw", "site_id", "geometry"]],
@@ -156,7 +156,7 @@ cur[f"ports_dc_open_to_all_within_{r}m"] = g["ports_dc"].sum().reindex(bos_ids).
 cur[f"power_kw_open_to_all_within_{r}m"] = g["power_kw"].sum().reindex(bos_ids).fillna(0)
 cur[f"sites_open_to_all_within_{r}m"] = g["site_id"].nunique().reindex(bos_ids).fillna(0)
 
-# Distance from each block group's representative point to the nearest site open to all.
+# Distance from each block group's demand point (where its residents live; step 1) to the nearest station open to all.
 open_pts = st[st["open_to_all"]]
 cur["dist_nearest_open_station_m"] = rep.set_index("GEOID").geometry.apply(
     lambda p: open_pts.distance(p).min()).round(0).reindex(bos_ids)

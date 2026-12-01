@@ -69,16 +69,18 @@ function Save-Download([string]$Url, [string]$OutputPath) {
     Invoke-Fetch $OutputPath $Url { param($out) Invoke-WebRequest -Uri $Url -OutFile $out -UseBasicParsing }.GetNewClosure()
 }
 
-function Export-ArcGisLayer([string]$LayerUrl, [string]$OutputPath, [string]$OutFields = '*', [string]$ExtraQuery = '', [string]$Where = '1=1') {
+function Export-ArcGisLayer([string]$LayerUrl, [string]$OutputPath, [string]$OutFields = '*', [string]$ExtraQuery = '', [string]$Where = '1=1', [string]$ReturnGeometry = 'true') {
     # Pages through an ArcGIS REST layer and saves all features as one GeoJSON file in WGS84.
+    # With -ReturnGeometry 'false' only the attribute table is saved (each feature's geometry is null).
     $source = "$LayerUrl (where: $Where; fields: $OutFields)"
+    if ($ReturnGeometry -ne 'true') { $source = "$LayerUrl (where: $Where; fields: $OutFields; no geometry)" }
     Invoke-Fetch $OutputPath $source {
         param($out)
         $features = [System.Collections.Generic.List[object]]::new()
         $offset = 0
         $pageSize = 2000
         do {
-            $url = $LayerUrl + '/query?where=' + [uri]::EscapeDataString($Where) + '&outFields=' + [uri]::EscapeDataString($OutFields) + '&returnGeometry=true&outSR=4326&f=geojson' + $ExtraQuery + '&resultOffset=' + $offset + '&resultRecordCount=' + $pageSize
+            $url = $LayerUrl + '/query?where=' + [uri]::EscapeDataString($Where) + '&outFields=' + [uri]::EscapeDataString($OutFields) + '&returnGeometry=' + $ReturnGeometry + '&outSR=4326&f=geojson' + $ExtraQuery + '&resultOffset=' + $offset + '&resultRecordCount=' + $pageSize
             $page = Invoke-RestMethod -Uri $url
             if ($page.type -ne 'FeatureCollection') { throw "ArcGIS query did not return GeoJSON for $LayerUrl" }
             foreach ($feature in $page.features) { $features.Add($feature) }
@@ -163,6 +165,10 @@ Export-ArcGisLayer 'https://gis.boston.gov/arcgis/rest/services/BTD/Cartegraph_B
 # Used to link block groups to the ZIP codes in the Vehicle Census ZIP snapshot.
 $bostonBox = [uri]::EscapeDataString('-71.20,42.22,-70.90,42.40')
 Export-ArcGisLayer 'https://tigerweb.geo.census.gov/arcgis/rest/services/TIGERweb/PUMA_TAD_TAZ_UGA_ZCTA/MapServer/7' (Join-Path $raw 'census_2020_zcta_boston_area.geojson') 'ZCTA5,AREALAND' ('&geometry=' + $bostonBox + '&geometryType=esriGeometryEnvelope&inSR=4326&spatialRel=esriSpatialRelIntersects&geometryPrecision=6')
+
+# 2020 Census blocks in Suffolk County (TIGERweb): population and homes from the 2020 Census count, plus each
+# block's internal point. No outlines are needed. Used to place each block group's demand point where its residents live.
+Export-ArcGisLayer 'https://tigerweb.geo.census.gov/arcgis/rest/services/TIGERweb/Tracts_Blocks/MapServer/12' (Join-Path $raw 'census_2020_blocks_suffolk.geojson') 'GEOID,POP100,HU100,AREALAND,INTPTLAT,INTPTLON' '' "STATE='25' AND COUNTY='025'" 'false'
 
 # TIGER/Line block groups for Massachusetts. 2024 boundaries match the 2020-vintage geography used by
 # ACS 2024 and LODES8; 2010 boundaries are kept to resolve older GEOIDs. ALAND (square meters) gives land area.
