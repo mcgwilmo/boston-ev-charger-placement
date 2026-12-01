@@ -118,6 +118,32 @@ TYPOLOGY_UNIT_RANGE = {
     "Multi-Family (31-99 units)": (31, 99), "Multi-Family (>= 100 units)": (100, None),
 }
 
+# --- Existing charging stations (DOE AFDC, current snapshot) -------------------------
+# Stations just outside the city still serve Boston drivers, so the point file keeps stations up to this
+# distance outside the Boston block groups (they are flagged `in_boston = False`).
+STATION_BUFFER_M = 1000
+
+# ChargePoint lists each charging post as its own "station", so one garage can be 10+ records. Records
+# within this distance of each other are grouped into one site.
+STATION_SITE_RADIUS_M = 25
+
+# Radius around each block group's representative point for counting nearby ports (inside or outside Boston).
+STATION_NEARBY_M = 1000
+
+# Stations listed as public that most drivers cannot simply use. Facility types: residents-only apartment
+# buildings and a union fleet garage. Access-text phrases: taxi/ride-app/limo lots at Logan that need prior
+# approval, and hotel chargers open to Teslas only.
+LIMITED_ACCESS_FACILITY_TYPES = ["MULTI_UNIT_DWELLING", "FLEET_GARAGE"]
+LIMITED_ACCESS_PHRASES = ["obtain approval", "Teslas only"]
+
+# Power per port when a station does not report it: the Boston median of the reported values
+# (Level 2 about 6.5 kW, fast chargers about 75 kW) is filled in by the script, not fixed here.
+
+# An open date shared by at least this many Boston records at several different sites is a listing
+# batch (stations added to the database together), so their true opening may be earlier.
+STATION_BATCH_MIN_RECORDS = 20
+STATION_BATCH_MIN_SITES = 5
+
 # Decision #4: keep the panel quarterly (MVC quarter start dates, e.g. 2026-10-01).
 TIME_GRAIN = "quarter"
 
