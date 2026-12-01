@@ -98,6 +98,26 @@ LODES_SECTORS = {
 JOBS_SHIFT_MIN = 3000
 JOBS_SHIFT_MIN_SHARE = 0.25
 
+# --- Buildings (Boston Buildings Inventory, Feb 2020) -------------------------------
+# Assessor descriptions of residential buildings where people live in group quarters (dorms, nursing
+# homes) rather than in homes. The Census does not count these as housing units, so their unit count is 0.
+GROUP_QUARTERS_DESCRIPTIONS = ["Dormitory", "Residence Hall", "Nursing Home", "Elderly Home"]
+
+# Assessor description for extra structures on a house lot (sheds, detached garages). These rows have no
+# floor area and contain no homes.
+ACCESSORY_DESCRIPTION = "Add'l Res Improvement"
+
+# Assessor descriptions of public housing. These are tax-exempt and mostly filed as public property with
+# no unit count, so their homes are estimated from living area like other apartment buildings.
+PUBLIC_HOUSING_DESCRIPTIONS = ["Boston Housing Auth"]
+
+# Unit-count range implied by each building type, used to keep estimated unit counts plausible.
+TYPOLOGY_UNIT_RANGE = {
+    "Single-Family": (1, 1), "Multi-Family (2 units)": (2, 2), "Multi-Family (3 units)": (3, 3),
+    "Multi-Family (4-6 units)": (4, 6), "Multi-Family (7-30 units)": (7, 30),
+    "Multi-Family (31-99 units)": (31, 99), "Multi-Family (>= 100 units)": (100, None),
+}
+
 # Decision #4: keep the panel quarterly (MVC quarter start dates, e.g. 2026-10-01).
 TIME_GRAIN = "quarter"
 
