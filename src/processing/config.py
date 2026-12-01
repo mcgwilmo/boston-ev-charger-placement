@@ -43,6 +43,39 @@ EV_FUEL_CLASSES = ["Zero-Emission"]
 # demand-conversion step later (PHEVs use less public charging). Sensitivity-test it.
 PHEV_SHARE_OF_PLUGINS = 0.37
 
+# Short names for the MVC fuel classes, used in column names.
+FUEL_CLASS_NAMES = {"Not Advanced": "ice", "Hybrid": "hybrid", "Zero-Emission": "zev"}
+
+# Name of Boston in the MVC MUNICIPALITY field. For located vehicles, MUNICIPALITY agrees
+# with the block-group location 99.6% of the time, so it gives Boston totals that include
+# vehicles with no block group (used to rescale block-group counts).
+MVC_BOSTON_LABEL = "BOSTON"
+
+# Last quarter before MVC block-group geocoding degrades. From 2025-Q1 the share of vehicles
+# with a blank block group climbs to 40-65%, so located Boston counts fall even though the
+# Boston-labeled totals keep rising. Quarters after this are flagged `geocode_stable = False`.
+MVC_GEOCODE_STABLE_THROUGH = "2024-10-01"
+
+# ZIP-based adjustment for un-geocoded vehicles (see 02_mvc.py). For each ZIP and fuel class,
+# the ratio of the ZIP snapshot's Boston count to the located block-group count in that ZIP is
+# compared with its average over the geocode-stable quarters; the change (s) scales the
+# block-group counts. Static mismatches between USPS ZIPs and Census ZCTAs cancel in the ratio.
+# A ZIP uses its own baseline only if its located count summed over the stable quarters is at
+# least MVC_ZIP_MIN_BASELINE; otherwise it uses the pooled ratio of all non-fleet ZIPs.
+MVC_ZIP_MIN_BASELINE = 200
+
+# ZIPs whose un-geocoded vehicles are fleets, not residents. In 02128 (East Boston, includes
+# Logan Airport) the ZIP-to-located EV ratio climbs from 1.7 to 17.5 during 2022-2023, the
+# un-geocoded EVs average about 50 miles/day, and Not Advanced vehicles run ~1.8x located in
+# every quarter: consistent with rental fleets garaged at the airport. These ZIPs get the pooled
+# non-fleet ratio, so their fleet vehicles are not spread onto residential block groups.
+MVC_FLEET_ZIPS = ["02128"]
+
+# A block group is flagged as a possible fleet location if any quarter has at least this many
+# EVs or an EV quarter-over-quarter change of at least this size.
+FLEET_EV_COUNT_MIN = 100
+FLEET_EV_JUMP_MIN = 50
+
 # Decision #4: keep the panel quarterly (MVC quarter start dates, e.g. 2026-10-01).
 TIME_GRAIN = "quarter"
 

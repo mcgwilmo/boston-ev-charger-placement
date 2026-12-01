@@ -67,7 +67,9 @@ uv pip install --python .venv\Scripts\python.exe -r requirements.txt
 If the repository sits in a Dropbox folder, mark `.venv` as ignored before installing so Dropbox does not sync it: `Set-Content -Path .venv -Stream com.dropbox.ignored -Value 1`. `.venv/` is gitignored.
 
 - `src/processing/config.py` holds paths, CRS constants, and analysis parameters (Boston overlap rule, EV fuel classes, PHEV share of plug-ins). Change parameters there, not inside step scripts.
-- Step scripts are numbered (`01_*.py`, `02_*.py`, ...) and write to `data/processed/` (not tracked). `.venv\Scripts\python src\processing\run_all.py` reruns all steps in order.
+- Step scripts are numbered (`01_*.py`, `02_*.py`, ...) and write to `data/processed/` (not tracked). `.venv\Scripts\python src\processing\run_all.py` reruns all steps in order. Processed outputs and their caveats are listed in `docs/data_dictionary_and_decisions.md`.
+  - `01_geography.py`: Boston block groups, the 2010→2020 crosswalk, and the block group → ZIP (ZCTA) crosswalk
+  - `02_mvc.py`: zero-filled block group × quarter vehicle panel. **Important:** block-group EV counts after 2024-Q4 are estimates, because MassDOT stopped assigning block groups to new registrations. Train block-group models on 2020–2024 only, and use 2025–26 at the ZIP or city level. See "Decision: how to use the vehicle census" in `docs/data_dictionary_and_decisions.md`.
 - Distances and areas are computed in EPSG:26986 (Massachusetts State Plane, meters); saved geometries use EPSG:4326. Block-group, block, and parcel IDs are kept as strings.
 
 ## Team workflow

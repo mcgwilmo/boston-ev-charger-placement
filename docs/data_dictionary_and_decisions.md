@@ -4,7 +4,40 @@
 The proposal's refined approach uses Census block groups. The common geography is 2020-vintage block groups: the MVC, ACS 2024, LODES8, and TIGER 2024 all use it and join on the 12-digit GEOID. The EJ layer uses 2010 block groups (field `GEOID10`) despite its 2020 name; map it through `census_bg2020_bg2010_relationship_ma.txt` before joining. The Buildings Inventory carries 2010 census tracts and parcel IDs, so place buildings through parcel polygons where possible.
 
 ## Target
-Confirm the MassDOT zero-emission category and its vehicle definition before treating it as battery-electric vehicles. Keep hybrid counts separate until their charging requirements are known.
+EVs are battery EVs plus plug-in hybrids. The MVC "Zero-Emission" class already contains both: its statewide totals track DOE AFDC BEV + PHEV registrations, and "Hybrid" tracks conventional hybrids (evidence in `src/processing/config.py`). The EV target is therefore the Zero-Emission count alone (`EV_FUEL_CLASSES`). The MVC cannot separate BEVs from PHEVs; `PHEV_SHARE_OF_PLUGINS` (0.37, AFDC) is used when converting EVs to charging demand.
+
+### MVC field notes
+MassDOT derives municipality, ZIP code, and block group from each vehicle's garaging address. MassDOT publishes no field dictionary for the block-group layer, so the details below come from MassDOT's general descriptions and checks against the data:
+- `BLOCKGROUP`: 2020 block group of the garaging address. Blank when the address was not geocoded to a block group.
+- `MUNICIPALITY`: the garaging municipality. For geocoded vehicles it agrees with the block group's city 99.6% of the time. One block group, quarter, and fuel class can appear under several labels, so sum `COUNT` across labels.
+- `DAILYMILES`: total daily miles for the row, not a per-vehicle average. Dividing by `COUNT` gives about 28–34 miles per vehicle per day.
+- `COUNT` rows exist only when the count is at least 1, so fill missing combinations with 0.
+
+**Geocoding caveat.** The share of Boston vehicles with a blank block group changes sharply over time:
+- **Through 2024-Q4:** 3–9% for most classes. EVs are the exception from 2022-Q3, at 16–42%.
+- **From 2025-Q1:** 40–65% across all classes by 2026-Q4.
+
+The MVC ZIP-code snapshot (same vehicles, about 1% blank ZIPs after 2024) shows where the missing vehicles are:
+- **Through 2024, almost all un-geocoded Boston EVs are in ZIP 02128** (East Boston, which includes Logan Airport). By 2024-Q1, 02128 has 4,248 EVs but only 275 in its block groups. The rest average about 50 miles a day, consistent with airport rental fleets.
+- **Every other ZIP is essentially fully geocoded through 2024.**
+- **From 2025, every ZIP loses block groups.** The cause is undocumented. It is likely a processing change at MassDOT, because newer vehicle classes are affected fastest.
+
+**Correction.** `_adj` counts are ZIP-based:
+1. For each ZIP and fuel class, compare the ZIP count with the located block-group count in that ZIP, relative to the same ratio's average over 2020–2024. Static differences between USPS ZIPs and Census ZCTAs cancel out in this ratio.
+2. Scale each block group by its ZIP's change (`zip_factor`).
+3. Fleet ZIPs (`MVC_FLEET_ZIPS`, currently 02128) and small ZIPs use the pooled factor of all other ZIPs instead, so airport fleets are not assigned to East Boston homes.
+
+Results:
+- **Through 2024:** `_adj` is within about 1–7% of `_obs`.
+- **2025–26:** `_adj` corrects the geocoding loss. Boston EVs reach 11,325 in 2026-Q4, vs 4,975 observed and 12,966 Boston-labeled. The difference from the Boston-labeled total is mostly airport fleets.
+
+**What 2025–26 values mean.** From 2025-Q1, newly bought or re-registered vehicles are never geocoded: a block group's located count almost never rises after 2024. So for 2025–26:
+- **ZIP totals are complete.**
+- **Block-group `_adj` values** equal the surviving older stock scaled by the ZIP's growth. They show where a ZIP's vehicles were, not where new EVs were added within the ZIP.
+- **Losses look random within ZIPs,** so the values are roughly unbiased but noisy: about ±25% for a block group with 15 EVs.
+- **`ev_imputed_share`** (= 1 − obs/adj) gives the imputed fraction for each block group and quarter: median 0 through 2024, 56% by 2026-Q4.
+
+`_adj_city` (every block group scaled to the Boston-labeled total) is kept only as a sensitivity check. It wrongly spreads the airport fleet citywide. `geocode_stable` flags quarters through 2024-Q4 (`MVC_GEOCODE_STABLE_THROUGH`).
 
 ## ACS fields in the starter extract
 - `B01003_001E`: total population. Divide by TIGER `ALAND` for population density.
@@ -20,11 +53,42 @@ The ACS five-year estimates pool responses over five years. The selected 2024 vi
 - Buildings Inventory `use_class`, `building_typology`, `lu`, `units_res`, `units_com`, `units_mixed`, `gross_area`: inputs for residential and commercial building concentration. `own_occ` flags owner-occupied properties.
 - TIGER `ALAND`: land area in square meters, the denominator for density features.
 
+## Processed outputs (`data/processed/`, regenerated by `src/processing/`)
+- `bg_boston.gpkg` (step 1): the 581 2020 block groups within Boston, defined as at least 50% of polygon area inside TIGER place 2507000. Columns include `land_km2`, `water_only`, `boston_overlap_share`, and a representative point inside each polygon (`rep_x_m`/`rep_y_m` in EPSG:26986, `rep_lon`/`rep_lat`).
+- `bg2010_to_bg2020.parquet` (step 1): land-area crosswalk. `w_10_to_20` splits 2010 counts across 2020 block groups; `w_20_from_10` area-weights 2010 attributes onto 2020 block groups.
+- `bg_to_zcta.parquet` (step 1): block group → ZCTA (ZIP) crosswalk. `w_bg_in_zip` is the share of a block group's area in each ZCTA. 579 of 581 block groups are matched; 468 lie at least 95% in one ZCTA.
+- `mvc_bg_quarter.parquet` (step 2): one row per Boston block group per quarter (581 × 28). Columns:
+  - per-class counts `{ice,hybrid,zev}_count_{obs,adj,adj_city}`
+  - `total_vehicles_*`, `ev_count_*`, `ev_daily_miles_obs`
+  - `ev_share` (observed) and `ev_share_adj`. Use `ev_share_adj` after 2024: fuel classes lose geocodes at different rates, so the observed share is biased low (Boston 2026-Q4: 3.2% observed vs 3.9% adjusted).
+  - `ev_adj_chg_qoq`/`_yoy`
+  - `geocode_stable` (quarter ≤ 2024-Q4) and `ev_imputed_share`
+  - `fleet_flag`: block groups with at least 100 EVs or a quarterly EV change of at least 50, likely fleets
+- `mvc_bg_quarter_long.parquet` (step 2): the same data, one row per block group, quarter, and fuel class. Includes `zip_factor`.
+- `mvc_boston_quarter_totals.parquet` (step 2): Boston-labeled totals, un-geocoded shares, pooled ZIP factors, observed and adjusted totals, and `not_allocated` (Boston-labeled vehicles not assigned to any block group, mainly fleets).
+- `qa/`: per-step QA summaries and charts.
+
 ## Decisions to resolve in analysis
 1. Forecast year and target timing, considering the available quarterly MVC observations.
 2. Public charging dependence and energy-per-mile assumptions.
 3. Whether the initial optimization uses only municipal parking lots or also curbside sites.
 4. Walking distance, effective charger capacity, costs, and optional minimum service for EJ block groups.
+5. How to handle `fleet_flag` block groups in the demand step (exclude or cap). Airport fleets are already excluded.
+
+## Decision: how to use the vehicle census across 2020–2026 (2026-11-30)
+**Read this before building forecasts or demand inputs from `mvc_bg_quarter.parquet`.**
+
+Since early 2025, MassDOT assigns no block group to newly bought or re-registered vehicles, although it still assigns their ZIP code. So **2025–26 block-group values are estimates**: each ZIP's real total, split across its block groups in proportion to older vehicles. The ZIP totals themselves are real. See the geocoding caveat above for the evidence.
+
+1. **Block-group level: use 2020-Q1 to 2024-Q4 only** (`geocode_stable == True`). Train and validate block-group forecasts on these 20 quarters.
+2. **Do not train or score on 2025–26 block-group values** (`ev_count_adj` after 2024; see `ev_imputed_share`). Those values come from an allocation assumption, so a model would be rewarded for matching it.
+3. **Use 2025–26 at the ZIP and city level:**
+   - **Out-of-sample check:** forecast from 2024 to 2025–26, sum the block-group forecasts to ZIPs with `bg_to_zcta.parquet`, and compare with actual ZIP totals, also built by summing `ev_count_adj` to ZIPs. Summed that way, `ev_count_adj` follows each ZIP's real quarter-to-quarter change from the ZIP snapshot, net of the static ZIP/ZCTA mismatch. The exception is ZIP 02128, where the airport fleet is excluded.
+   - **Calibration:** scale each ZIP's block-group forecast so it matches the observed 2026 ZIP total.
+4. **Optimization demand should use the ZIP-calibrated forecast**, which reflects 2026 levels. Boston EVs grew about 40% from 2024-Q4 to 2026-Q4, so 2024 counts would understate current demand.
+
+Use `ev_count_adj` as the count throughout. Through 2024 it is within a few percent of observed, and it excludes the Logan Airport rental fleet. `_obs` and `_adj_city` are for sensitivity checks only.
+
 ## Data caveats
 
 The AFDC export is a current snapshot of public, available stations in all of Massachusetts, not a historical station panel. The `restricted_access` field distinguishes publicly accessible stations from sites limited to patrons such as hotel guests or retail customers. Record retrieval date and keep these stations separate from proposed city-owned candidate sites.
