@@ -120,14 +120,16 @@ TYPOLOGY_UNIT_RANGE = {
 
 # --- Existing charging stations (DOE AFDC, current snapshot) -------------------------
 # Stations just outside the city still serve Boston drivers, so the point file keeps stations up to this
-# distance outside the Boston block groups (they are flagged `in_boston = False`).
+# distance outside the Boston block groups (they are flagged `in_boston = False`). Must cover the longest
+# reach used anywhere (STATION_NEARBY_M, and the largest WALK_DISTANCES_M as a straight line), or block groups
+# on the city line would miss stations just across it.
 STATION_BUFFER_M = 1000
 
 # ChargePoint lists each charging post as its own "station", so one garage can be 10+ records. Records
 # within this distance of each other are grouped into one site.
 STATION_SITE_RADIUS_M = 25
 
-# Radius around each block group's representative point for counting nearby ports (inside or outside Boston).
+# Radius around each block group's demand point (see step 1) for counting nearby ports (inside or outside Boston).
 STATION_NEARBY_M = 1000
 
 # Stations listed as public that most drivers cannot simply use. Facility types: residents-only apartment
@@ -184,6 +186,20 @@ CURB_SNAP_DISTANCE_M = 50
 CANDIDATE_STATION_ON_SITE_M = 30
 
 # Decision #4: keep the panel quarterly (MVC quarter start dates, e.g. 2026-10-01).
+# --- Distances (step 9) ---------------------------------------------------------------------------------
+# Distances are straight lines, but people walk along streets. Measured on OpenStreetMap for 3,033 block
+# group-to-site pairs (data/raw/osm_walking_route_sample.csv, made by src/checks/walking_route_sample.py), the
+# walk is a median 1.30 times the straight line (middle half 1.21-1.40). A walking distance W is therefore
+# counted as a straight-line distance of W / WALK_DETOUR_FACTOR.
+WALK_DETOUR_FACTOR = 1.30
+
+# Walking distances (meters along streets) for counting chargers and candidate sites "within reach" of a block
+# group: about 2.5, 5 and 10 minutes on foot. The base case is 400 m, Boston's goal of every resident within a
+# 5-minute walk of a public charger (Recharge Boston); 200 m is near the California Energy Commission's
+# one-eighth mile, and 800 m (10 minutes) is a looser check.
+WALK_DISTANCES_M = [200, 400, 800]
+WALK_BASE_M = 400
+
 TIME_GRAIN = "quarter"
 
 
