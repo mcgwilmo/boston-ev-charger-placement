@@ -48,6 +48,16 @@ Results:
 
 The ACS five-year estimates pool responses over five years. The selected 2024 vintage represents 2020-2024 and is not a separate annual observation for each year.
 
+Every estimate (`_E`) has a margin of error (`_M`, in `acs_2024_suffolk_block_groups_moe.json`): the true value is within estimate ± margin with 90% confidence. Block-group samples are small, so margins are large; for median income the typical margin is about ±39% of the estimate.
+
+### How step 3 cleans the survey data (decision D12, 2026-11-30)
+- **Census codes become missing values.** Large negative numbers are codes, not data. In Boston only median income has them: `-666666666` ("too few survey responses") for 108 block groups. Margin codes `-222222222` and `-333333333` (median in the open-ended top bracket) also become missing; `-555555555` (no sampling error) would become 0.
+- **Income cap.** 250,001 means "$250,000 or more" (16 Boston block groups). The value is kept and flagged `income_topcoded`.
+- **Missing median income is filled in this order:** the block group's own value (473), its census tract's value (84), the household-weighted average of block groups that touch it (5). The 19 block groups with no households stay missing. Block-group and tract incomes agree closely where both exist (correlation 0.75 on a log scale).
+- **Shares are missing, not 0, when there is nobody to divide by:** 13 block groups have no residents and 6 have residents only in dorms, prisons or nursing homes (`zero_population`, `group_quarters_only`).
+- **Margins of error for computed shares** use the Census Bureau's formula for a proportion: MOE = √(MOE_num² − share² × MOE_den²) ÷ den, switching to "+" when the term under the root is negative.
+- **Fixed over time.** The values are joined to every quarter unchanged.
+
 ## Other feature fields
 - LODES8 WAC `C000`: total jobs by workplace census block; sum by the first 12 digits of `w_geocode` for block-group job counts.
 - Buildings Inventory `use_class`, `building_typology`, `lu`, `units_res`, `units_com`, `units_mixed`, `gross_area`: inputs for residential and commercial building concentration. `own_occ` flags owner-occupied properties.
@@ -66,6 +76,16 @@ The ACS five-year estimates pool responses over five years. The selected 2024 vi
   - `fleet_flag`: block groups with at least 100 EVs or a quarterly EV change of at least 50, likely fleets
 - `mvc_bg_quarter_long.parquet` (step 2): the same data, one row per block group, quarter, and fuel class. Includes `zip_factor`.
 - `mvc_boston_quarter_totals.parquet` (step 2): Boston-labeled totals, un-geocoded shares, pooled ZIP factors, observed and adjusted totals, and `not_allocated` (Boston-labeled vehicles not assigned to any block group, mainly fleets).
+- `acs_bg.parquet` (step 3): one row per Boston block group (581). Columns:
+  - `population`, `households` (occupied homes), `housing_units`, `land_km2`, `pop_density_km2` (people per km² of land)
+  - `renter_share`: renting households ÷ all households
+  - `single_unit_share`: homes in one-unit buildings (detached houses, row houses, townhouses) ÷ all homes. A rough sign of driveway or garage access, not proof of home charging.
+  - `small_multiunit_share`: homes in buildings with 2–9 units
+  - `large_multiunit_share`: homes in buildings with 10 or more units (`B25024_007`–`_009`)
+  - `no_vehicle_share`: households with no car ÷ all households
+  - `median_income` (dollars) with `income_source` (`block_group`, `tract`, `neighbors`, `none_no_households`), `income_imputed`, `income_topcoded`, and `income_cv` (standard error ÷ estimate; above 0.30 is a common "use with caution" cutoff)
+  - `*_moe`: the 90% margin of error for each value above (income margin only where the block group's own value is used)
+  - `zero_population`, `group_quarters_only`, `acs_period` (`2020-2024`)
 - `qa/`: per-step QA summaries and charts.
 
 ## Decisions to resolve in analysis

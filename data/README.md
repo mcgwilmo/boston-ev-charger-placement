@@ -24,6 +24,8 @@ A `-CensusApiKey` / `-NlrApiKey` parameter or a `$env:CENSUS_API_KEY` / `$env:NL
 ## Downloaded on 2026-11-30
 
 - `raw/acs_2024_suffolk_block_groups.json` — 2024 ACS 5-year extract for 681 Suffolk County block groups (0.1 MB). The 2020-2024 estimate period overlaps MVC quarters and is not an annual observation. Suffolk County includes areas outside Boston; use the Boston place boundary to filter its block groups. Median income (`B19013_001E`) is a negative annotation code (e.g. `-666666666`) for 129 block groups; treat these as missing. Fields are listed in `docs/data_dictionary_and_decisions.md`.
+- `raw/acs_2024_suffolk_block_groups_moe.json` — margins of error for the same block groups and variables (each `_E` estimate has an `_M` twin; 0.1 MB). The true value lies within estimate ± margin with 90% confidence. Negative values are Census codes (e.g. `-222222222`, too few responses to compute a margin), not data.
+- `raw/acs_2024_suffolk_tracts_income.json` — 2024 ACS 5-year median household income and its margin of error for the 235 Suffolk County census tracts (a tract holds a few block groups; 0.01 MB). Used to fill block groups whose own median income is withheld.
 - `raw/tiger_2024_ma_block_groups.zip` — Census TIGER/Line 2024 Massachusetts block-group shapefile (8.8 MB). 2020-vintage geography matching ACS 2024, LODES8, and the MVC. `ALAND` is land area in square meters, for density features.
 - `raw/tiger_2010_ma_block_groups.zip` — Census TIGER/Line 2010 Massachusetts block-group shapefile (7.8 MB), for 2010-vintage sources such as the EJ layer.
 - `raw/tiger_2024_ma_places.zip` — Census TIGER/Line 2024 Massachusetts places (1.2 MB). Boston is `GEOID` `2507000`.

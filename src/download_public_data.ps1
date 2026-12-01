@@ -48,16 +48,27 @@ if ([string]::IsNullOrWhiteSpace($CensusApiKey)) {
     $vars = @('NAME','B01003_001E','B19013_001E','B25003_001E','B25003_003E','B25024_001E','B25024_002E','B25024_003E','B25024_004E','B25024_005E','B25024_006E','B25024_007E','B25024_008E','B25024_009E','B25024_010E','B25024_011E','B25044_001E','B25044_003E','B25044_010E') -join ','
     # B08201 (household size by vehicles) is published only down to tract level and returns nulls for block groups.
     # B25044 (tenure by vehicles available) is available for block groups: total, owner no-vehicle, renter no-vehicle.
-    $acsUrl = 'https://api.census.gov/data/2024/acs/acs5?get=' + [uri]::EscapeDataString($vars) + '&for=block%20group:*&in=state:25%20county:025&key=' + [uri]::EscapeDataString($CensusApiKey)
-    $acsPath = Join-Path $raw 'acs_2024_suffolk_block_groups.json'
-    if (-not (Test-Path -LiteralPath $acsPath)) {
-        $response = Invoke-WebRequest -Uri $acsUrl -UseBasicParsing
+    function Save-AcsJson([string]$Variables, [string]$Geography, [string]$Path) {
+        # Saves one ACS 2024 5-year API request for Suffolk County. The key is not stored in the file.
+        if (Test-Path -LiteralPath $Path) { return }
+        $url = 'https://api.census.gov/data/2024/acs/acs5?get=' + [uri]::EscapeDataString($Variables) + '&for=' + $Geography + '&in=state:25%20county:025&key=' + [uri]::EscapeDataString($CensusApiKey)
+        $response = Invoke-WebRequest -Uri $url -UseBasicParsing
         if ($response.Content.TrimStart().StartsWith('[')) {
-            $response.Content | Set-Content -LiteralPath $acsPath -Encoding utf8
+            $response.Content | Set-Content -LiteralPath $Path -Encoding utf8
         } else {
             throw 'Census API returned a non-JSON response. Check that the key is valid.'
         }
     }
+    Save-AcsJson $vars 'block%20group:*' (Join-Path $raw 'acs_2024_suffolk_block_groups.json')
+
+    # Margins of error (90% confidence) for the same block-group estimates: the "_M" twin of each
+    # "_E" variable. Block-group estimates are based on small samples, so these show how noisy each value is.
+    $moeVars = (($vars -split ',') | Where-Object { $_ -ne 'NAME' } | ForEach-Object { $_ -replace 'E$', 'M' }) -join ','
+    Save-AcsJson $moeVars 'block%20group:*' (Join-Path $raw 'acs_2024_suffolk_block_groups_moe.json')
+
+    # Median household income for whole census tracts (each tract holds a few block groups). The Census
+    # Bureau withholds block-group median income where too few households were sampled; the tract value fills those gaps.
+    Save-AcsJson 'B19013_001E,B19013_001M' 'tract:*' (Join-Path $raw 'acs_2024_suffolk_tracts_income.json')
 }
 
 # Current public, available EV charging stations in Massachusetts from the official NLR/AFDC API.
