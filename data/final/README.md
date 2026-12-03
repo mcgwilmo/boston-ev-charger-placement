@@ -20,6 +20,8 @@ These files are rewritten by `src/processing/run_all.py`; commit them again only
 `step2_*` files are written by `src/step2/unmet_demand.py` instead (method: `docs/step2_method.md`).
 
 Step 3's prototype optimizer reads `step2_demand_bg.csv`, `candidate_sites.csv`, and both distance tables.
-Run `python3 src/step3/optimize_sites.py` from the repository root. It writes the selected sites and ports to
+Run `python3 optimize_sites.py` from the repository root. It writes the selected sites and ports to
 `step3_selected_sites.csv`, unmet demand by modeled block group to `step3_unmet_demand_bg.csv`, and a map to
-`step3_optimization_map.png`. The initial settings are documented at the top of the script.
+`step3_optimization_map.png`. The initial settings are documented at the top of the script. It uses
+`gurobipy` and requires an unrestricted academic or commercial Gurobi license; a size-limited license
+may not be able to solve the full model.
