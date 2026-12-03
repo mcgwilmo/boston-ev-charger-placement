@@ -1,0 +1,47 @@
+{
+  "assumptions": {
+    "public_share_single_unit": {
+      "base": 0.15,
+      "low": 0.1,
+      "high": 0.25
+    },
+    "public_share_small_multi": {
+      "base": 0.5,
+      "low": 0.35,
+      "high": 0.65
+    },
+    "public_share_large_multi": {
+      "base": 0.75,
+      "low": 0.6,
+      "high": 0.9
+    },
+    "kwh_per_mile": {
+      "base": 0.35,
+      "low": 0.3,
+      "high": 0.4
+    },
+    "phev_relative_need": {
+      "base": 0.5,
+      "low": 0.3,
+      "high": 0.7
+    },
+    "sessions_per_port_week": {
+      "base": 20,
+      "low": 28,
+      "high": 14
+    },
+    "existing_port_credit": {
+      "base": 0.5,
+      "low": 1.0,
+      "high": 0.25
+    }
+  },
+  "kwh_per_session": 20.2,
+  "phev_share": 0.37,
+  "miles_per_ev_day": 27.43,
+  "miles_year": 2024,
+  "forecast_column": "raw_count_Lasso",
+  "base_horizon": "2027Q4",
+  "base_walk_m": 400,
+  "existing_open_to_all_ports_in_boston": 1881
+}

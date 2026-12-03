@@ -11,7 +11,7 @@ to use, a recipe, what is already decided, and what you decide.
 | step | guide | main table |
 |---|---|---|
 | 1. Forecast EVs per block group | [`docs/step1_forecast.md`](docs/step1_forecast.md) | `panel_bg_quarter.csv` |
-| 2. Unmet demand (ports needed minus ports nearby) | [`docs/step2_unmet_demand.md`](docs/step2_unmet_demand.md) | `block_groups.csv` |
+| 2. Unmet demand (ports needed minus ports nearby) | [`docs/step2_unmet_demand.md`](docs/step2_unmet_demand.md); built: [`docs/step2_method.md`](docs/step2_method.md) | `block_groups.csv` → `step2_demand_bg.csv` |
 | 3. Choose sites and ports (optimization) | [`docs/step3_optimization.md`](docs/step3_optimization.md) | `candidate_sites.csv`, `distances_*.csv` |
 
 Read ID columns as text: `pd.read_csv(path, dtype={"GEOID": str})`.

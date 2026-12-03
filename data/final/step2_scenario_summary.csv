@@ -1,0 +1,19 @@
+scenario,horizon,note,evs,public_sessions_week,ports_needed,existing_ports_credited_in_boston,bg_with_gap,sum_of_gaps_400m,top50_overlap_with_base,rank_corr_with_base,param_public_share_single_unit,param_public_share_small_multi,param_public_share_large_multi,param_kwh_per_mile,param_phev_relative_need,param_sessions_per_port_week,param_existing_port_credit
+base,2027Q4,all base values,13642.370,17524.995,876.250,940.500,306,598.698,50,1.000,0.150,0.500,0.750,0.350,0.500,20,0.500
+low_bound,2027Q4,every value at the low-demand end,13642.370,10121.840,361.494,1881.000,167,219.971,44,0.900,0.100,0.350,0.600,0.300,0.300,28,1.000
+high_bound,2027Q4,every value at the high-demand end,13642.370,28133.554,2009.540,470.250,442,1649.297,42,0.837,0.250,0.650,0.900,0.400,0.700,14,0.250
+base_2025Q4,2025Q4,"base values, earlier horizon",10192.802,13484.178,674.209,940.500,285,439.512,40,0.954,0.150,0.500,0.750,0.350,0.500,20,0.500
+public_share_single_unit=0.1,2027Q4,one at a time: low-demand end,13642.370,17019.123,850.956,940.500,303,575.396,48,0.999,0.100,0.500,0.750,0.350,0.500,20,0.500
+public_share_single_unit=0.25,2027Q4,one at a time: high-demand end,13642.370,18536.741,926.837,940.500,312,645.568,48,0.997,0.250,0.500,0.750,0.350,0.500,20,0.500
+public_share_small_multi=0.35,2027Q4,one at a time: low-demand end,13642.370,15036.359,751.818,940.500,280,494.777,48,0.996,0.150,0.350,0.750,0.350,0.500,20,0.500
+public_share_small_multi=0.65,2027Q4,one at a time: high-demand end,13642.370,20013.632,1000.682,940.500,330,705.556,47,0.993,0.150,0.650,0.750,0.350,0.500,20,0.500
+public_share_large_multi=0.6,2027Q4,one at a time: low-demand end,13642.370,15982.611,799.131,940.500,302,553.277,47,0.997,0.150,0.500,0.600,0.350,0.500,20,0.500
+public_share_large_multi=0.9,2027Q4,one at a time: high-demand end,13642.370,19067.380,953.369,940.500,314,645.232,47,0.997,0.150,0.500,0.900,0.350,0.500,20,0.500
+kwh_per_mile=0.3,2027Q4,one at a time: low-demand end,13642.370,15021.425,751.071,940.500,292,506.657,49,0.998,0.150,0.500,0.750,0.300,0.500,20,0.500
+kwh_per_mile=0.4,2027Q4,one at a time: high-demand end,13642.370,20028.566,1001.428,940.500,326,692.709,49,0.996,0.150,0.500,0.750,0.400,0.500,20,0.500
+phev_relative_need=0.3,2027Q4,one at a time: low-demand end,13642.370,15933.769,796.688,940.500,298,540.067,50,0.999,0.150,0.500,0.750,0.350,0.300,20,0.500
+phev_relative_need=0.7,2027Q4,one at a time: high-demand end,13642.370,19116.222,955.811,940.500,318,657.926,50,0.999,0.150,0.500,0.750,0.350,0.700,20,0.500
+sessions_per_port_week=28,2027Q4,one at a time: low-demand end,13642.370,17524.995,625.893,940.500,262,415.618,49,0.992,0.150,0.500,0.750,0.350,0.500,28,0.500
+sessions_per_port_week=14,2027Q4,one at a time: high-demand end,13642.370,17524.995,1251.785,940.500,352,888.987,48,0.976,0.150,0.500,0.750,0.350,0.500,14,0.500
+existing_port_credit=1.0,2027Q4,one at a time: low-demand end,13642.370,17524.995,876.250,1881.000,293,563.571,45,0.965,0.150,0.500,0.750,0.350,0.500,20,1.000
+existing_port_credit=0.25,2027Q4,one at a time: high-demand end,13642.370,17524.995,876.250,470.250,329,648.356,48,0.935,0.150,0.500,0.750,0.350,0.500,20,0.250

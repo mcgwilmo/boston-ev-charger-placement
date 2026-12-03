@@ -13,5 +13,8 @@ text.
 | `candidate_sites.csv` | a place a charger could go | 3 |
 | `distances_bg_site.csv` | a block group and a candidate site within a 1,600 m walk | 3 |
 | `distances_bg_station.csv` | a block group and an existing station site within a 1,600 m walk | 3 |
+| `step2_demand_bg.csv` | a block group: ports needed (base, low, high, 2025) and gaps | 3 |
+| `step2_scenario_summary.csv` | a step 2 scenario: citywide totals and ranking stability | 3 |
 
-These files are rewritten by `src/processing/run_all.py`; commit them again only when they change.
+These files are rewritten by `src/processing/run_all.py`; commit them again only when they change. The
+`step2_*` files are written by `src/step2/unmet_demand.py` instead (method: `docs/step2_method.md`).
