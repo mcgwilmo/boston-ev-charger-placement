@@ -1,0 +1,21 @@
+name,site_type,tier,cost_class,max_ports,est_spaces,spaces_source,in_city_lot_list,area_sqft,parcels,address,custody,street,blk_no,dir,site_id,GEOID,snapped_to_bg,dist_nearest_open_station_m,station_on_site,existing_ports_on_site,lon,lat,cost_per_port,ports_added,site_service_assigned,installation_cost
+Municipal Lot 32,lot,1,surface_lot,20,33,city lot list,True,23891.0000,,"490 Centre St, Jamaica Plain",BTD,,,,L0005,250251206003,False,0,True,4,-71.1123,42.3180,3500,2,2.0000,7000
+Municipal Lot 24,lot,1,surface_lot,15,15,city lot list,True,4957.0000,,"3087 Washington St, Roxbury",BTD,,,,L0027,250251203011,False,164,False,0,-71.0988,42.3157,3500,1,1.0000,3500
+King K-6 School Lot (Coleus Park side),lot,2,surface_lot,15,15,estimated from lot area,False,5701.0000,1400317000,"HAMILTON TE, DORCHESTER 02121",BPS,,,,L0049,250250903001,False,669,False,0,-71.0760,42.3109,3500,1,1.0000,3500
+Muniz Academy (Margarita) Parking Lot,lot,2,surface_lot,15,15,estimated from lot area,False,5814.0000,1103018000,"9 11 CAROLINA AV, JAMAICA PLAIN 02130",BPS,,,,L0056,250251204003,False,386,False,0,-71.1149,42.3075,3500,3,3.0000,10500
+Murphy Parking Lot,lot,2,surface_lot,20,36,estimated from lot area,False,13575.0000,1600302000,"WORRELL ST, DORCHESTER 02122",BPS,,,,L0057,250250921011,False,307,False,0,-71.0501,42.2943,3500,3,3.0000,10500
+"BEACON ST (block AYR/, E side)",curb,4,curb,4,22,,,,,,,BEACON ST,AYR/,E,C0057,250250005021,False,755,False,0,-71.1494,42.3362,3500,1,1.0000,3500
+"BLOSSOM ST (block CHAR, W side)",curb,4,curb,4,15,,,,,,,BLOSSOM ST,CHAR,W,C0114,250250203011,False,102,False,0,-71.0671,42.3629,3500,1,1.0000,3500
+"CHARLES ST (block PINC, E side)",curb,4,curb,4,14,,,,,,,CHARLES ST,PINC,E,C0204,250250201014,False,82,False,0,-71.0705,42.3583,3500,1,1.0000,3500
+"CHESTNUT HILL AV (block BEAC, S side)",curb,4,curb,4,13,,,,,,,CHESTNUT HILL AV,BEAC,S,C0218,250250005021,False,697,False,0,-71.1515,42.3366,3500,3,3.0000,10500
+"CLARENDON ST (block MARL, W side)",curb,4,curb,4,12,,,,,,,CLARENDON ST,MARL,W,C0226,250250108013,False,457,False,0,-71.0769,42.3538,3500,4,4.0000,14000
+"CLARENDON ST (block NEWB, W side)",curb,4,curb,4,11,,,,,,,CLARENDON ST,NEWB,W,C0228,250250107021,False,251,False,0,-71.0759,42.3519,3500,1,1.0000,3500
+"COLUMBUS AV (block ISAB, S side)",curb,4,curb,4,10,,,,,,,COLUMBUS AV,ISAB,S,C0242,250250703023,False,42,False,0,-71.0709,42.3493,3500,1,1.0000,3500
+"COMMONWEALTH AV (block THOR, E side)",curb,4,curb,4,8,,,,,,,COMMONWEALTH AV,THOR,E,C0285,250250007031,False,405,False,0,-71.1281,42.3504,3500,2,2.0000,7000
+"EXETER ST (block BEAC, W side)",curb,4,curb,4,12,,,,,,,EXETER ST,BEAC,W,C0349,250250108023,False,614,False,0,-71.0811,42.3527,3500,3,3.0000,10500
+"FAIRFIELD ST (block BOYL, E side)",curb,4,curb,2,2,,,,,,,FAIRFIELD ST,BOYL,E,C0360,250250107011,False,288,False,0,-71.0821,42.3496,3500,2,2.0000,7000
+"GLOUCESTER ST (block BEAC, E side)",curb,4,curb,4,10,,,,,,,GLOUCESTER ST,BEAC,E,C0392,250250108021,False,492,False,0,-71.0852,42.3515,3500,1,1.0000,3500
+"GLOUCESTER ST (block NEWB, W side)",curb,4,curb,4,4,,,,,,,GLOUCESTER ST,NEWB,W,C0398,250250107013,False,267,False,0,-71.0843,42.3493,3500,4,4.0000,14000
+"KNEELAND ST (block HARR, N side)",curb,4,curb,4,6,,,,,,,KNEELAND ST,HARR,N,C0483,250250702021,False,92,False,0,-71.0618,42.3508,3500,1,1.0000,3500
+"TREMONT ST (block W BR, E side)",curb,4,curb,4,8,,,,,,,TREMONT ST,W BR,E,C0673,250250705022,False,547,False,0,-71.0749,42.3421,3500,3,3.0000,10500
+"TREMONT ST (block W SP, E side)",curb,4,curb,4,9,,,,,,,TREMONT ST,W SP,E,C0678,250250709021,False,550,False,0,-71.0791,42.3398,3500,4,4.0000,14000

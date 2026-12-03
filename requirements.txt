@@ -13,6 +13,7 @@ pyogrio==0.13.0
 shapely==2.2.0
 pyproj==3.8.0
 matplotlib==3.11.2
+scipy==1.18.1
 # Packages the ones above depend on, pinned too so a fresh install matches exactly:
 certifi==2026.11.20
 contourpy==1.4.0

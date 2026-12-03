@@ -1,0 +1,214 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="An overview of the Boston EV charger placement optimization model.">
+  <title>Boston EV Charger Placement | Optimization Model</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --ink: #172b3a;
+      --muted: #526575;
+      --paper: #f4f7f6;
+      --card: #fff;
+      --line: #d7e1df;
+      --green: #176b55;
+      --pale-green: #e8f4ef;
+      --blue: #205a79;
+      --pale-blue: #eaf3f8;
+      --amber: #805514;
+      --pale-amber: #fff4dc;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      background: var(--paper);
+      color: var(--ink);
+      font: 16px/1.6 system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+
+    main {
+      width: min(100% - 2rem, 1020px);
+      margin: 0 auto;
+      padding: 3rem 0 4rem;
+    }
+
+    .eyebrow {
+      margin: 0 0 .4rem;
+      color: var(--green);
+      font-size: .8rem;
+      font-weight: 750;
+      letter-spacing: .11em;
+      text-transform: uppercase;
+    }
+
+    h1, h2, h3 { line-height: 1.2; }
+    h1 { max-width: 760px; margin: 0; font-size: clamp(2rem, 5vw, 3.5rem); }
+    h2 { margin: 0 0 .6rem; font-size: 1.45rem; }
+    h3 { margin: 0 0 .4rem; font-size: 1.05rem; }
+    p { margin: .4rem 0 0; }
+
+    .lede {
+      max-width: 760px;
+      margin-top: 1rem;
+      color: var(--muted);
+      font-size: 1.12rem;
+    }
+
+    .hero {
+      padding: 1.6rem;
+      border: 1px solid #c9ded6;
+      border-radius: 18px;
+      background: linear-gradient(125deg, var(--pale-green), #fff 75%);
+    }
+
+    .hero strong { color: var(--green); }
+
+    section { margin-top: 2rem; }
+    .section-intro { max-width: 760px; margin-bottom: 1rem; color: var(--muted); }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));
+      gap: 1rem;
+    }
+
+    .card {
+      padding: 1.2rem;
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      background: var(--card);
+    }
+
+    .card p, .card li { color: var(--muted); }
+    .card ul { margin: .6rem 0 0; padding-left: 1.25rem; }
+    .card li + li { margin-top: .35rem; }
+
+    .rule {
+      margin-top: .75rem;
+      padding: .8rem .9rem;
+      overflow-wrap: anywhere;
+      border-left: 4px solid var(--blue);
+      border-radius: 5px;
+      background: var(--pale-blue);
+      color: var(--ink);
+      font: 600 .94rem/1.5 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    }
+
+    .objective { border-top: 4px solid var(--green); }
+    .objective .rule { border-color: var(--green); background: var(--pale-green); }
+
+    .note {
+      margin-top: 1rem;
+      padding: 1rem 1.1rem;
+      border: 1px solid #ead8af;
+      border-radius: 12px;
+      background: var(--pale-amber);
+      color: var(--amber);
+    }
+
+    .note p { color: #65491d; }
+
+    footer {
+      margin-top: 2.5rem;
+      padding-top: 1rem;
+      border-top: 1px solid var(--line);
+      color: var(--muted);
+      font-size: .9rem;
+    }
+
+    @media (max-width: 520px) {
+      main { width: min(100% - 1.25rem, 1020px); padding-top: 1.5rem; }
+      .hero { padding: 1.2rem; }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <header class="hero">
+      <p class="eyebrow">Boston EV charger placement · Step 3</p>
+      <h1>How the placement model works</h1>
+      <p class="lede">
+        Choose candidate sites and numbers of new ports to serve as much block-group charging demand as
+        possible, while respecting the budget, walking distance, existing station capacity, and site limits.
+      </p>
+      <p><strong>One unit of service</strong> is one port-equivalent of weekly public charging capacity.</p>
+    </header>
+
+    <section aria-labelledby="decisions">
+      <h2 id="decisions">What the model decides</h2>
+      <div class="grid">
+        <article class="card">
+          <h3>New ports at each site</h3>
+          <p><code>x[s]</code> is the number of new ports installed at candidate site <code>s</code>.</p>
+          <div class="rule">x[s] is an integer; 0 &lt;= x[s] &lt;= max_ports[s]</div>
+        </article>
+        <article class="card">
+          <h3>Where capacity serves demand</h3>
+          <p><code>y[b,s]</code> and <code>y[b,e]</code> allocate site and existing-station capacity to block group <code>b</code>.</p>
+          <div class="rule">Only create an assignment when walk_m_est &lt;= walking_limit</div>
+        </article>
+        <article class="card">
+          <h3>What remains unmet</h3>
+          <p><code>u[b]</code> records block group <code>b</code>’s demand that cannot be served.</p>
+          <div class="rule">y[b,s] &gt;= 0; y[b,e] &gt;= 0; u[b] &gt;= 0</div>
+        </article>
+      </div>
+    </section>
+
+    <section aria-labelledby="objective">
+      <h2 id="objective">Objective: minimize unmet demand</h2>
+      <p class="section-intro">
+        Minimizing unmet demand is equivalent to maximizing the amount of demand met. The basic model gives
+        each served port-equivalent equal value; EJ preferences are an optional, explicit policy addition.
+      </p>
+      <article class="card objective">
+        <h3>Across all modeled block groups</h3>
+        <div class="rule">Minimize: sum over block groups b of u[b]</div>
+        <p>Demand is served once, wherever capacity is assigned; it cannot be claimed in full by multiple sites.</p>
+      </article>
+    </section>
+
+    <section aria-labelledby="constraints">
+      <h2 id="constraints">Constraints that keep the solution realistic</h2>
+      <div class="grid">
+        <article class="card">
+          <h3>Demand balance, for every block group</h3>
+          <div class="rule">sum_s y[b,s] + sum_e y[b,e] + u[b] = demand[b]</div>
+          <p>Service plus unmet demand must equal estimated demand.</p>
+        </article>
+        <article class="card">
+          <h3>New-site capacity, for every site</h3>
+          <div class="rule">sum_b y[b,s] &lt;= x[s]</div>
+          <p>A new port provides at most one port-equivalent of service.</p>
+        </article>
+        <article class="card">
+          <h3>Existing-station capacity, for every station</h3>
+          <div class="rule">sum_b y[b,e] &lt;= credit * open_to_all_ports[e]</div>
+          <p>Existing capacity is shared between nearby block groups and counted only once.</p>
+        </article>
+        <article class="card">
+          <h3>Budget</h3>
+          <div class="rule">sum_s (cost_per_port[s] * x[s]) &lt;= budget</div>
+          <p>An optional fixed site-opening cost can be included if the project adopts one.</p>
+        </article>
+      </div>
+      <aside class="note">
+        <strong>Important distinction:</strong>
+        <p>
+          <code>ports_needed</code> is total charging demand. Existing station capacity is modeled separately;
+          precomputed neighborhood gap columns are not used as demand because they can double-count shared stations.
+        </p>
+      </aside>
+    </section>
+
+    <footer>
+      This is a model specification, not a result map. The selected sites depend on the budget, installation
+      costs, eligible site tiers, walking limit, demand case, and any adopted equity policy.
+    </footer>
+  </main>
+</body>
+</html>
